@@ -29,6 +29,16 @@ describe("duelOutcome", () => {
     expect(duelOutcome({ ...base, my_time_ms: 12000 })).toBe("lost");
   });
 
+  it("a cancelled duel stays cancelled, even when it was my turn", () => {
+    expect(duelOutcome({ ...base, status: "cancelled" })).toBe("cancelled");
+    expect(duelOutcome({ ...base, my_finished: false, status: "cancelled" })).toBe("cancelled");
+    expect(duelOutcome({ ...base, status: "finished" })).toBe("draw");
+  });
+
+  it("an expired duel is closed, even when it was my turn", () => {
+    expect(duelOutcome({ ...base, my_finished: false, status: "expired" })).toBe("expired");
+  });
+
   it("is a draw with equal score and time", () => {
     expect(duelOutcome(base)).toBe("draw");
   });

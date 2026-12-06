@@ -74,74 +74,54 @@ export type Database = {
         }
         Relationships: []
       }
-      duel_answer_keys: {
-        Row: {
-          correct: number[]
-          duel_id: string
-        }
-        Insert: {
-          correct: number[]
-          duel_id: string
-        }
-        Update: {
-          correct?: number[]
-          duel_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "duel_answer_keys_duel_id_fkey"
-            columns: ["duel_id"]
-            isOneToOne: true
-            referencedRelation: "duels"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       duels: {
         Row: {
           created_at: string
           creator_finished_at: string | null
           creator_id: string
           creator_score: number | null
+          creator_started_at: string | null
           creator_time_ms: number | null
           id: string
           opponent_finished_at: string | null
           opponent_id: string | null
           opponent_score: number | null
+          opponent_started_at: string | null
           opponent_time_ms: number | null
+          option_ids: number[]
           question_word_ids: number[]
-          questions: Json
-          status: Database["public"]["Enums"]["duel_status"]
         }
         Insert: {
           created_at?: string
           creator_finished_at?: string | null
           creator_id: string
           creator_score?: number | null
+          creator_started_at?: string | null
           creator_time_ms?: number | null
           id?: string
           opponent_finished_at?: string | null
           opponent_id?: string | null
           opponent_score?: number | null
+          opponent_started_at?: string | null
           opponent_time_ms?: number | null
+          option_ids: number[]
           question_word_ids: number[]
-          questions?: Json
-          status?: Database["public"]["Enums"]["duel_status"]
         }
         Update: {
           created_at?: string
           creator_finished_at?: string | null
           creator_id?: string
           creator_score?: number | null
+          creator_started_at?: string | null
           creator_time_ms?: number | null
           id?: string
           opponent_finished_at?: string | null
           opponent_id?: string | null
           opponent_score?: number | null
+          opponent_started_at?: string | null
           opponent_time_ms?: number | null
+          option_ids?: number[]
           question_word_ids?: number[]
-          questions?: Json
-          status?: Database["public"]["Enums"]["duel_status"]
         }
         Relationships: [
           {
@@ -194,6 +174,9 @@ export type Database = {
         Row: {
           created_at: string
           display_name: string | null
+          duel_draws: number
+          duel_losses: number
+          duel_wins: number
           id: string
           learned_deck_ids: number[]
           learned_word_ids: number[]
@@ -206,6 +189,9 @@ export type Database = {
         Insert: {
           created_at?: string
           display_name?: string | null
+          duel_draws?: number
+          duel_losses?: number
+          duel_wins?: number
           id: string
           learned_deck_ids?: number[]
           learned_word_ids?: number[]
@@ -218,6 +204,9 @@ export type Database = {
         Update: {
           created_at?: string
           display_name?: string | null
+          duel_draws?: number
+          duel_losses?: number
+          duel_wins?: number
           id?: string
           learned_deck_ids?: number[]
           learned_word_ids?: number[]
@@ -358,7 +347,7 @@ export type Database = {
     }
     Functions: {
       create_duel: {
-        Args: { p_opponent_nickname: string; p_question_count?: number }
+        Args: { p_opponent_nickname: string }
         Returns: string
       }
       delete_my_account: { Args: never; Returns: undefined }
@@ -373,14 +362,15 @@ export type Database = {
           my_time_ms: number
           opponent_nickname: string
           question_count: number
-          status: Database["public"]["Enums"]["duel_status"]
+          status: string
           their_finished: boolean
           their_score: number
           their_time_ms: number
         }[]
       }
+      start_duel: { Args: { p_duel_id: string }; Returns: Json }
       submit_duel: {
-        Args: { p_answers: number[]; p_duel_id: string; p_time_ms: number }
+        Args: { p_answers: number[]; p_duel_id: string }
         Returns: number
       }
       touch_streak: { Args: never; Returns: undefined }
@@ -388,7 +378,6 @@ export type Database = {
     Enums: {
       cefr_level: "A1" | "A2" | "B1" | "B2" | "C1" | "C2"
       deck_category: "general" | "yds"
-      duel_status: "pending" | "active" | "finished" | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -518,7 +507,6 @@ export const Constants = {
     Enums: {
       cefr_level: ["A1", "A2", "B1", "B2", "C1", "C2"],
       deck_category: ["general", "yds"],
-      duel_status: ["pending", "active", "finished", "cancelled"],
     },
   },
 } as const

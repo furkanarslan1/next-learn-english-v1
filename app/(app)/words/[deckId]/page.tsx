@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { FiArrowLeft } from "react-icons/fi";
 import { Button } from "@/components/ui/button";
+import { getDeck } from "@/lib/content";
 import { msUntil } from "@/lib/srs";
 import { createClient } from "@/lib/supabase/server";
 import { Study } from "./study";
@@ -29,23 +30,22 @@ async function Deck({ params }: { params: Promise<{ deckId: string }> }) {
   if (!Number.isInteger(deckId)) notFound();
 
   const supabase = await createClient();
-  const [{ data: row }, { data: deck }] = await Promise.all([
-    supabase.from("user_decks").select("*").eq("deck_id", deckId).maybeSingle(),
+  // The deck itself is shared and cached; only the user's row is read per request.
+  const [{ data: row }, deck] = await Promise.all([
     supabase
-      .from("decks")
-      .select("title, deck_words(position, words(*))")
-      .eq("id", deckId)
+      .from("user_decks")
+      .select("next_review_at, known_word_ids")
+      .eq("deck_id", deckId)
       .maybeSingle(),
+    getDeck(deckId),
   ]);
 
   if (!deck) notFound();
   if (!row) redirect("/words"); // deck not started yet
 
   // Words marked "I know this" are hidden from sessions.
-  const words = deck.deck_words
-    .sort((a, b) => a.position - b.position)
-    .map((dw) => dw.words)
-    .filter((w) => w !== null && !row.known_word_ids.includes(w.id));
+  const known = new Set(row.known_word_ids);
+  const words = deck.words.filter((w) => !known.has(w.id));
 
   return (
     <Study

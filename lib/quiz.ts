@@ -53,8 +53,14 @@ export function normalizeAnswer(text: string) {
 function blankOut(sentence: string | null, english: string) {
   if (!sentence) return null;
   const escaped = english.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp(`\\b${escaped}\\w*`, "i");
-  return pattern.test(sentence) ? sentence.replace(pattern, "_____") : null;
+  // Prefer the exact word; fall back to an inflected form ("decide" -> "decided").
+  for (const pattern of [
+    new RegExp(`\\b${escaped}\\b`, "i"),
+    new RegExp(`\\b${escaped}\\w*`, "i"),
+  ]) {
+    if (pattern.test(sentence)) return sentence.replace(pattern, "_____");
+  }
+  return null;
 }
 
 /**

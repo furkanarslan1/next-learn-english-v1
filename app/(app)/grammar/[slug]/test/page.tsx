@@ -1,11 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { FiArrowLeft } from "react-icons/fi";
 import { Button } from "@/components/ui/button";
-import { parseGrammarContent } from "@/lib/grammar";
-import { createClient } from "@/lib/supabase/server";
+import { getGrammarTopic } from "@/lib/content";
 import { GrammarQuiz } from "./grammar-quiz";
 
 export default function GrammarTestPage({
@@ -21,17 +19,11 @@ export default function GrammarTestPage({
 }
 
 async function GrammarTest({ params }: { params: Promise<{ slug: string }> }) {
-  await connection(); // session + time checks must run at request time
   const { slug } = await params;
-  const supabase = await createClient();
-  const { data: topic } = await supabase
-    .from("grammar_topics")
-    .select("id, title, content")
-    .eq("slug", slug)
-    .maybeSingle();
+  const topic = await getGrammarTopic(slug); // shared and cached
   if (!topic) notFound();
 
-  const { exercises } = parseGrammarContent(topic.content);
+  const { exercises } = topic.content;
   const backHref = `/grammar/${slug}`;
 
   return (
@@ -45,7 +37,7 @@ async function GrammarTest({ params }: { params: Promise<{ slug: string }> }) {
       {exercises.length === 0 ? (
         <p className="text-sm text-muted-foreground">Bu konu için henüz soru yok.</p>
       ) : (
-        <GrammarQuiz topicId={topic.id} exercises={exercises} backHref={backHref} />
+        <GrammarQuiz slug={slug} exercises={exercises} backHref={backHref} />
       )}
     </>
   );

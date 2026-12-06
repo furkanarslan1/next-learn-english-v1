@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { requireUserId } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export type ProfileState = { error?: string; message?: string } | undefined;
@@ -17,15 +18,12 @@ export async function updateNickname(
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const userId = await requireUserId(supabase);
 
   const { error } = await supabase
     .from("profiles")
     .update({ username: nickname })
-    .eq("id", user.id);
+    .eq("id", userId);
 
   if (error) {
     // 23505 = unique violation
@@ -40,10 +38,10 @@ export async function updateNickname(
 }
 
 /** Permanently deletes the account and all of its data. */
-export async function deleteAccount() {
+export async function deleteAccount(): Promise<{ error: string } | undefined> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("delete_my_account");
-  if (error) redirect("/profile?error=delete_failed");
+  if (error) return { error: "Hesap silinemedi. Lütfen tekrar dene." };
 
   await supabase.auth.signOut();
   redirect("/login?deleted=1");

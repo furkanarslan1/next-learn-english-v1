@@ -1,6 +1,7 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { getGrammarTopic } from "@/lib/content";
+import { gradeExercises } from "@/lib/grammar";
 import {
   formatWait,
   msUntil,
@@ -8,35 +9,39 @@ import {
   scheduleNext,
   scheduleRetry,
 } from "@/lib/srs";
+import { requireUserId } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Saves the result of a grammar test. The review schedule only moves when the
- * topic is due (or has never been studied), so extra practice can't skip ahead.
+ * Saves the result of a grammar test. The answers are graded here against the
+ * stored exercises, so the client can't simply report a passing score.
+ * The review schedule only moves when the topic is due (or has never been
+ * studied), so extra practice can't skip ahead.
  */
 export async function completeGrammarTest(
-  topicId: number,
-  correct: number,
-  total: number,
+  slug: string,
+  answers: number[],
 ): Promise<{ message: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const userId = await requireUserId(supabase);
 
-  if (!(total > 0) || correct < 0 || correct > total) {
-    return { message: "Sonuç kaydedilemedi." };
-  }
+  const topic = await getGrammarTopic(slug); // shared and cached
+  if (!topic) return { message: "Sonuç kaydedilemedi." };
 
-  await supabase.rpc("touch_streak");
+  const graded = gradeExercises(topic.content.exercises, answers);
+  if (!graded) return { message: "Sonuç kaydedilemedi." };
+  const { correct, total } = graded;
 
-  const { data: row } = await supabase
-    .from("user_grammar")
-    .select("*")
-    .eq("user_id", user.id)
-    .eq("topic_id", topicId)
-    .maybeSingle();
+  const [{ data: row }] = await Promise.all([
+    supabase
+      .from("user_grammar")
+      .select("stage, next_review_at, success_count")
+      .eq("user_id", userId)
+      .eq("topic_id", topic.id)
+      .maybeSingle(),
+    // A finished test counts for the streak, due or not.
+    supabase.rpc("touch_streak"),
+  ]);
 
   if (row && msUntil(row.next_review_at) > 0) {
     return {
@@ -49,8 +54,8 @@ export async function completeGrammarTest(
   const next = passed ? scheduleNext(stage) : scheduleRetry(stage);
 
   const { error } = await supabase.from("user_grammar").upsert({
-    user_id: user.id,
-    topic_id: topicId,
+    user_id: userId,
+    topic_id: topic.id,
     stage: next.stage,
     next_review_at: next.next_review_at,
     success_count: (row?.success_count ?? 0) + (passed ? 1 : 0),

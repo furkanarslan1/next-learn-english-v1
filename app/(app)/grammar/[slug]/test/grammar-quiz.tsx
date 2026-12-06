@@ -15,11 +15,11 @@ const CORRECT_DELAY_MS = 1400;
 const WRONG_DELAY_MS = 3500;
 
 export function GrammarQuiz({
-  topicId,
+  slug,
   exercises,
   backHref,
 }: {
-  topicId: number;
+  slug: string;
   exercises: GrammarExercise[];
   backHref: string;
 }) {
@@ -27,6 +27,8 @@ export function GrammarQuiz({
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
+  // Picked option per question; only the first full run is graded and saved.
+  const [picks, setPicks] = useState<number[]>([]);
   const [wrong, setWrong] = useState<GrammarExercise[]>([]);
   const [isRetry, setIsRetry] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -37,14 +39,14 @@ export function GrammarQuiz({
   const done = index >= list.length;
   const exercise = list[index];
 
-  const advance = (finalScore: number) => {
+  const advance = (finalPicks: number[]) => {
     const isLast = index + 1 >= list.length;
     setIndex((i) => i + 1);
     setPicked(null);
     // Only the first full run is saved to the review schedule.
     if (isLast && !isRetry) {
       startSaving(async () => {
-        const result = await completeGrammarTest(topicId, finalScore, list.length);
+        const result = await completeGrammarTest(slug, finalPicks);
         setSaveMessage(result.message);
       });
     }
@@ -54,11 +56,12 @@ export function GrammarQuiz({
     if (picked !== null) return;
     setPicked(i);
     const isCorrect = i === exercise.answer;
-    const finalScore = score + (isCorrect ? 1 : 0);
-    if (isCorrect) setScore(finalScore);
+    const nextPicks = [...picks, i];
+    setPicks(nextPicks);
+    if (isCorrect) setScore((s) => s + 1);
     else setWrong((w) => [...w, exercise]);
     timer.current = setTimeout(
-      () => advance(finalScore),
+      () => advance(nextPicks),
       isCorrect ? CORRECT_DELAY_MS : WRONG_DELAY_MS,
     );
   };
@@ -69,6 +72,7 @@ export function GrammarQuiz({
     setIndex(0);
     setPicked(null);
     setScore(0);
+    setPicks([]);
     setWrong([]);
     setIsRetry(retry);
   };
@@ -129,7 +133,7 @@ export function GrammarQuiz({
           <div className="flex flex-col gap-2">
             {exercise.options.map((option, i) => (
               <Button
-                key={option}
+                key={`${index}-${i}`}
                 variant="outline"
                 className={cn(
                   "h-auto justify-start py-3 text-left text-base",

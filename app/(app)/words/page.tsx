@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getDecks } from "@/lib/content";
 import { formatWait, MAX_ACTIVE_DECKS, msUntil } from "@/lib/srs";
 import { createClient } from "@/lib/supabase/server";
 import { startDeck } from "./actions";
@@ -39,16 +40,14 @@ export default function WordsPage() {
 async function Decks() {
   await connection(); // session + time checks must run at request time
   const supabase = await createClient();
-  const [{ data: decks }, { data: active }, { data: profile }] = await Promise.all([
-    supabase
-      .from("decks")
-      .select("id, title, category, level, position, deck_words(count)")
-      .order("position"),
+  // The deck list is shared and cached; only the user's progress is read per request.
+  const [decks, { data: active }, { data: profile }] = await Promise.all([
+    getDecks(),
     supabase.from("user_decks").select("deck_id, next_review_at, known_word_ids"),
     supabase.from("profiles").select("learned_deck_ids").single(),
   ]);
 
-  if (!decks?.length) {
+  if (!decks.length) {
     return <p className="text-sm text-muted-foreground">Henüz deste yok.</p>;
   }
 
@@ -76,7 +75,7 @@ async function Decks() {
       {tabs.map((t) => (
         <TabsContent key={t} value={t} className="mt-4 grid gap-3">
           {decksFor(t).map((deck) => {
-            const total = deck.deck_words[0]?.count ?? 0;
+            const total = deck.wordCount;
             const row = activeByDeck.get(deck.id);
             const isLearned = learned.has(deck.id);
             const knownCount = row?.known_word_ids.length ?? 0;

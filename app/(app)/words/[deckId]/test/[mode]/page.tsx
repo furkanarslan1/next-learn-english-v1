@@ -9,7 +9,7 @@ import {
   buildMatchRounds,
   buildTrueFalseQuestions,
 } from "@/lib/quiz";
-import { createClient } from "@/lib/supabase/server";
+import { getDeck } from "@/lib/content";
 import { Match } from "@/components/match";
 import { Quiz } from "@/components/quiz";
 
@@ -41,17 +41,9 @@ async function QuizLoader({
   const deckId = Number(rawId);
   if (!Number.isInteger(deckId) || (mode !== "fill" && mode !== "tf" && mode !== "match")) notFound();
 
-  const supabase = await createClient();
-  const { data: deck } = await supabase
-    .from("decks")
-    .select("title, deck_words(position, words(id, english, turkish, example_en))")
-    .eq("id", deckId)
-    .maybeSingle();
+  const deck = await getDeck(deckId);
   if (!deck) notFound();
-
-  const words = deck.deck_words
-    .sort((a, b) => a.position - b.position)
-    .flatMap((dw) => (dw.words ? [dw.words] : []));
+  const { words } = deck;
 
   return (
     <>

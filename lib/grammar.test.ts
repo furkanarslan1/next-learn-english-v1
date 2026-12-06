@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseGrammarContent } from "./grammar";
+import { gradeExercises, parseGrammarContent } from "./grammar";
 
 describe("parseGrammarContent", () => {
   it("reads a complete content object", () => {
@@ -24,5 +24,19 @@ describe("parseGrammarContent", () => {
       expect(content.rules).toEqual([]);
       expect(content.exercises).toEqual([]);
     }
+  });
+});
+
+describe("gradeExercises", () => {
+  const ex = (answer: number) => ({ sentence: "a ___", options: ["x", "y"], answer, explanation: "" });
+
+  it("counts correct answers", () => {
+    expect(gradeExercises([ex(0), ex(1), ex(1)], [0, 0, 1])).toEqual({ correct: 2, total: 3 });
+  });
+
+  it("rejects answer lists that don't fit", () => {
+    expect(gradeExercises([ex(0), ex(1)], [0])).toBeNull();
+    expect(gradeExercises([ex(0)], ["0"])).toBeNull();
+    expect(gradeExercises([], [])).toBeNull();
   });
 });
