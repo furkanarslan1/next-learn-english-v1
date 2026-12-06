@@ -56,7 +56,8 @@ export default function HardWords() {
           <T tone="muted" style={{ textAlign: "center" }}>
             Bir desteyi çalıştıktan sonra &quot;Biliyorum&quot; demediğin kelimeler burada toplanır.
           </T>
-          <Button style={{ alignSelf: "stretch" }} title="Kelimelere dön" onPress={() => router.back()} />
+          <Button style={{ alignSelf: "stretch" }} title="Kelimelere dön"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/words"))} />
         </Card>
       </Screen>
     );
