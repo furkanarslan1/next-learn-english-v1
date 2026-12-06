@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { RefreshControl, View } from "react-native";
 import { Badge, Card, Divider, ErrorBox, Loading, Row, Screen, Segments, T, Title } from "@/components/ui";
-import { clearContentCache } from "@/lib/content";
+import { refreshAll } from "@/lib/refresh";
 import { formatWhen } from "@/lib/format";
 import { loadProgress } from "@/lib/progress";
 import { useLoad } from "@/lib/use-load";
@@ -31,8 +31,7 @@ export default function Grammar() {
         <RefreshControl
           refreshing={false}
           onRefresh={() => {
-            clearContentCache();
-            void reload();
+            void refreshAll().then(() => reload(true));
           }}
         />
       }

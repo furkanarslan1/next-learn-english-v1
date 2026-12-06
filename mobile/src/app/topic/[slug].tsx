@@ -222,7 +222,7 @@ function SectionCard({
             </View>
           ) : null}
           {section.examples?.length ? (
-            <Section title="Örnekler (dinlemek için dokun)">
+            <Section title="Örnekler">
               {section.examples.map((e) => (
                 <Example key={e.en} en={e.en} tr={e.tr} />
               ))}

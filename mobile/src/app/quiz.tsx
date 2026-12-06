@@ -1,6 +1,7 @@
 // One screen for every practice game:
 //   source=deck&id=<deckId>   words of a deck
 //   source=practice           random words the user already knows
+//   source=hard               words the user struggles with (Zorlandıklarım)
 //   source=grammar&slug=<s>   sentences of a grammar topic (tf / match)
 // mode = fill | tf | match
 
@@ -9,6 +10,7 @@ import { useEffect, useState } from "react";
 import { FillQuiz, MatchGame, TrueFalseQuiz } from "@/components/quiz";
 import { Card, ErrorBox, Loading, Screen, T } from "@/components/ui";
 import { getProfile, getUserDecks } from "@/lib/api";
+import { getHardWords } from "@/lib/hard-words";
 import { getDeck, getGrammarTopic, getWordsByIds } from "@/lib/content";
 import {
   buildFillQuestions,
@@ -53,6 +55,8 @@ async function loadGame(params: Record<string, string | undefined>): Promise<Gam
   if (params.source === "deck") {
     const deck = await getDeck(Number(params.id));
     words = deck?.words ?? [];
+  } else if (params.source === "hard") {
+    words = pickRandom(await getHardWords(await getUserDecks()), PRACTICE_COUNT);
   } else {
     // Words the user knows: learned decks plus "Biliyorum" words of active decks.
     const [profile, decks] = await Promise.all([getProfile(), getUserDecks()]);

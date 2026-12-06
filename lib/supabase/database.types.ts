@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      content_version: {
+        Row: {
+          id: number
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          id?: number
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          id?: number
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
       deck_words: {
         Row: {
           deck_id: number

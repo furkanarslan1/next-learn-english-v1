@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { fetchWithTimeout, isUnreachable } from "./fetch";
 
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/offline", "/privacy", "/terms"];
+const PUBLIC_PATHS = ["/welcome", "/login", "/signup", "/forgot-password", "/auth", "/offline", "/privacy", "/terms"];
 
 // Auth retries failed requests with backoff, which took ~25 s when Supabase was
 // unreachable. Every page waits on this check, so cap it.
@@ -45,9 +45,17 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
+  // Visitors who are not signed in get the landing page at "/" (the URL stays "/").
+  const landing = () => {
+    const rewritten = NextResponse.rewrite(new URL("/welcome", request.url));
+    response.cookies.getAll().forEach((cookie) => rewritten.cookies.set(cookie));
+    return rewritten;
+  };
+
   // Supabase is down or unreachable: public pages still load, everything else
   // goes to the login page with an honest message instead of hanging.
   if (result === "timeout" || isUnreachable(result.error)) {
+    if (pathname === "/") return landing();
     if (isPublic) return response;
     const url = request.nextUrl.clone();
     url.pathname = "/login";
@@ -56,6 +64,8 @@ export async function updateSession(request: NextRequest) {
   }
 
   const isLoggedIn = !!result.data?.claims;
+
+  if (!isLoggedIn && pathname === "/") return landing();
 
   if (!isLoggedIn && !isPublic) {
     const url = request.nextUrl.clone();

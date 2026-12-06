@@ -16,6 +16,8 @@ export type { Reminder };
 const ENABLED_KEY = "notifications:enabled";
 /** Scheduling changes run one after another (see scheduleReminders). */
 let queue: Promise<void> = Promise.resolve();
+/** The plan scheduled last; an unchanged plan is not rescheduled (it runs on every progress load). */
+let scheduledPlan = "";
 const CHANNEL = "reviews";
 
 Notifications.setNotificationHandler({
@@ -46,6 +48,7 @@ export async function setRemindersEnabled(on: boolean, reminders: Reminder[] = [
 
 /** Removes every scheduled reminder (sign-out, account deletion). */
 export function clearReminders() {
+  scheduledPlan = "";
   queue = queue.then(() => (Platform.OS === "web" ? undefined : Notifications.cancelAllScheduledNotificationsAsync())).catch(() => {});
   return queue;
 }
@@ -83,8 +86,13 @@ async function replaceReminders(reminders: Reminder[]) {
   if (Platform.OS === "web" || !remindersEnabled()) return;
   if (!(await ensurePermission())) return;
 
+  const plan = planReminders(reminders);
+  const key = JSON.stringify(plan);
+  if (key === scheduledPlan) return;
+
   await Notifications.cancelAllScheduledNotificationsAsync();
-  for (const { at, titles } of planReminders(reminders)) {
+  scheduledPlan = "";
+  for (const { at, titles } of plan) {
     await Notifications.scheduleNotificationAsync({
       content: { title: "Tekrar zamanı 🔔", body: reminderBody(titles) },
       trigger: {
@@ -94,4 +102,5 @@ async function replaceReminders(reminders: Reminder[]) {
       },
     });
   }
+  scheduledPlan = key; // only once everything is scheduled
 }
