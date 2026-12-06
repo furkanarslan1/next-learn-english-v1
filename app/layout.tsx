@@ -36,8 +36,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover", // use the full screen on phones with a notch
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f3fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#15122e" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f3ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#141311" },
   ],
 };
 

@@ -11,16 +11,19 @@ const light = {
   primaryForeground: "#FFFFFF",
   /** Accent at low strength, for soft badges and selected rows. */
   primarySoft: "#FAE6DC",
+  /** Terracotta dark enough for small text. */
+  primaryText: "#B84E27",
   muted: "#ECE9E2",
-  mutedForeground: "#827D75",
+  mutedForeground: "#6B665E",
   /** Main buttons and selected segments. */
   ink: "#1D1C1A",
   inkForeground: "#F5F3EE",
   marker: "#F6D776",
   markerForeground: "#1D1C1A",
-  success: "#3D8B62",
+  success: "#2E7650",
   successSoft: "#E0EFE5",
   destructive: "#CC4637",
+  destructiveSoft: "#F8E1DD",
   border: "#E4E0D8",
 };
 
@@ -29,10 +32,11 @@ export type Colors = typeof light;
 const dark: Colors = {
   background: "#141311",
   foreground: "#F3F0EA",
-  card: "#1F1E1B",
+  card: "#211F1C",
   primary: "#EE8452",
   primaryForeground: "#1A1206",
   primarySoft: "#3A2418",
+  primaryText: "#EE8452",
   muted: "#2A2825",
   mutedForeground: "#9C968D",
   ink: "#F3F0EA",
@@ -42,6 +46,7 @@ const dark: Colors = {
   success: "#5DBB88",
   successSoft: "#1D3327",
   destructive: "#EF6A5F",
+  destructiveSoft: "#3A1F1C",
   border: "rgba(255,255,255,0.08)",
 };
 

@@ -3,14 +3,16 @@
 
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, View } from "react-native";
-import { Button, Card, ErrorBox, Loading, ProgressBar, Screen, T } from "@/components/ui";
+import { Alert, View } from "react-native";
+import { Choice } from "@/components/quiz";
+import { Button, Card, ErrorBox, Feedback, Loading, ProgressBar, Screen, T } from "@/components/ui";
+import { haptic } from "@/lib/haptics";
 import { completeGrammarTest, type TestResult } from "@/lib/api";
 import { getGrammarTopic } from "@/lib/content";
 import { formatWhen } from "@/lib/format";
 import { loadProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
-import { radius, space, useColors } from "@/lib/theme";
+import { space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 
 export default function TopicTest() {
@@ -35,21 +37,33 @@ export default function TopicTest() {
     return (
       <Screen>
         <Stack.Screen options={{ title: topic.title }} />
-        <Card>
-          <T size={26} weight="800">
-            {result.correct}/{result.total}
+        <Card style={{ alignItems: "center", paddingVertical: space.xxl, gap: space.lg }}>
+          <View
+            style={{
+              width: 120,
+              height: 120,
+              borderRadius: 60,
+              borderWidth: 8,
+              borderColor: result.passed ? c.success : c.primary,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <T size={34} weight="800" style={{ letterSpacing: -1 }}>
+              {result.correct}/{result.total}
+            </T>
+          </View>
+          <T size={22} weight="800" tone={result.passed ? "success" : "default"}>
+            {result.passed ? "Geçtin!" : "Bu sefer olmadı"}
           </T>
-          <T weight="700" tone={result.passed ? "success" : "destructive"}>
-            {result.passed ? "Geçtin! 🎉" : "Bu sefer olmadı."}
-          </T>
-          <T tone="muted">
+          <T tone="muted" style={{ textAlign: "center" }}>
             {!result.scheduled
               ? `Tekrar zamanı gelmediği için takvim değişmedi. Sonraki tekrar: ${formatWhen(result.next_review_at)}.`
               : result.passed
                 ? `Sonraki tekrar: ${formatWhen(result.next_review_at)}.`
                 : `Konuyu tekrar gözden geçir. Sonraki deneme: ${formatWhen(result.next_review_at)}.`}
           </T>
-          <Button title="Konuya dön" onPress={() => router.back()} />
+          <Button style={{ alignSelf: "stretch" }} title="Konuya dön" onPress={() => router.back()} />
         </Card>
       </Screen>
     );
@@ -77,59 +91,53 @@ export default function TopicTest() {
   return (
     <Screen>
       <Stack.Screen options={{ title: topic.title }} />
-      <View style={{ gap: space.xs }}>
-        <T size={13} tone="muted">
-          Soru {shown + 1}/{exercises.length}
-        </T>
+      <View style={{ gap: space.sm }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <T size={13} weight="600" tone="muted">
+            Boşluğa gelecek doğru seçeneği bul
+          </T>
+          <T size={13} weight="600" tone="muted">
+            {shown + 1} / {exercises.length}
+          </T>
+        </View>
         <ProgressBar value={answers.length / exercises.length} />
       </View>
-      <Card>
-        <T size={20} weight="700">
+      <Card style={{ paddingVertical: space.xl }}>
+        <T size={22} weight="700" style={{ lineHeight: 32 }}>
           {first}
-          <T size={20} weight="800" tone="primary">
-            {answered ? ex.options[picked(shown)] : "_____"}
+          <T
+            size={22}
+            weight="800"
+            tone={answered ? (picked(shown) === ex.answer ? "success" : "destructive") : "primary"}
+          >
+            {answered ? ex.options[picked(shown)] : " ______ "}
           </T>
           {rest ?? ""}
         </T>
       </Card>
       <View style={{ gap: space.sm }}>
-        {ex.options.map((o, i) => {
-          const isPicked = picked(shown) === i;
-          const isRight = i === ex.answer;
-          const border = !answered
-            ? "transparent"
-            : isRight
-              ? c.success
-              : isPicked
-                ? c.destructive
-                : "transparent";
-          return (
-            <Pressable
-              key={o + i}
-              disabled={answered}
-              accessibilityRole="button"
-              onPress={() => setAnswers((a) => (a.length === shown ? [...a, i] : a))}
-              style={({ pressed }) => ({
-                borderWidth: 2,
-                borderColor: border,
-                borderRadius: radius.lg,
-                borderCurve: "continuous",
-                padding: space.lg,
-                backgroundColor: c.card,
-                opacity: pressed ? 0.8 : 1,
-              })}
-            >
-              <T weight="600">{o}</T>
-            </Pressable>
-          );
-        })}
+        {ex.options.map((o, i) => (
+          <Choice
+            key={o + i}
+            label={o}
+            badge={"ABCDEF"[i]}
+            state={!answered ? "idle" : i === ex.answer ? "right" : picked(shown) === i ? "wrong" : "dim"}
+            onPress={() => {
+              if (answers.length !== shown) return;
+              if (i === ex.answer) haptic.right();
+              else haptic.wrong();
+              setAnswers((a) => [...a, i]);
+            }}
+          />
+        ))}
       </View>
       {answered && (
         <>
-          <T tone={picked(shown) === ex.answer ? "success" : "destructive"} weight="700" accessibilityRole="alert">
-            {picked(shown) === ex.answer ? "Doğru!" : "Yanlış."}
-          </T>
-          {ex.explanation ? <T tone="muted">{ex.explanation}</T> : null}
+          <Feedback
+            ok={picked(shown) === ex.answer}
+            title={picked(shown) === ex.answer ? "Doğru!" : `Doğrusu: ${ex.options[ex.answer]}`}
+            text={ex.explanation || null}
+          />
           {answers.length < exercises.length ? (
             <Button title="Sonraki" onPress={() => setPos((p) => p + 1)} />
           ) : (

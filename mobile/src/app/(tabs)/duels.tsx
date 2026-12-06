@@ -7,7 +7,8 @@ import { Alert, RefreshControl, View } from "react-native";
 import { Badge, Button, Card, Divider, ErrorBox, Heading, Input, Loading, Row, Screen, T, Title } from "@/components/ui";
 import { createDuel, getDuels, NICKNAME_PATTERN } from "@/lib/api";
 import { duelOutcome, OUTCOME_LABEL } from "@/lib/shared";
-import { space } from "@/lib/theme";
+import { IconTile } from "@/components/icons";
+import { space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 
 export default function Duels() {
@@ -71,6 +72,7 @@ export default function Duels() {
 }
 
 function List({ title, rows, empty }: { title: string; rows: Awaited<ReturnType<typeof getDuels>>; empty?: string }) {
+  const c = useColors();
   return (
     <View style={{ gap: space.sm }}>
       <Heading>{title}</Heading>
@@ -81,11 +83,19 @@ function List({ title, rows, empty }: { title: string; rows: Awaited<ReturnType<
           {rows.map((d, i) => {
             const outcome = duelOutcome(d);
             const tone =
-              outcome === "my_turn" ? "marker" : outcome === "won" ? "success" : outcome === "waiting" ? "primary" : "muted";
+              outcome === "my_turn" ? "primary" : outcome === "won" ? "success" : "muted";
             return (
               <View key={d.id}>
                 {i > 0 && <Divider />}
                 <Row
+                  left={
+                    <IconTile
+                      name={outcome === "won" ? "trophy" : "bolt"}
+                      color={outcome === "my_turn" || outcome === "won" ? c.primary : c.mutedForeground}
+                      background={outcome === "my_turn" || outcome === "won" ? c.primarySoft : c.muted}
+                      size={40}
+                    />
+                  }
                   title={d.opponent_nickname}
                   subtitle={
                     d.my_finished && d.their_finished
