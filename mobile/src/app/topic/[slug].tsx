@@ -11,7 +11,8 @@ import { formatWhen } from "@/lib/format";
 import { buildSections, type GrammarSection } from "@/lib/shared";
 import { radius, space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
-import { Icon } from "@/components/icons";
+import { Icon, IconTile } from "@/components/icons";
+import { Example, Section } from "@/components/word-card";
 
 export default function TopicScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -52,24 +53,35 @@ export default function TopicScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: topic.title }} />
-      <View style={{ gap: space.xs }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Badge>{topic.level}</Badge>
-          <T size={13} tone="muted">
-            {done}/{sections.length} bölüm
-          </T>
+      <Card style={{ gap: space.lg }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+          <IconTile name="book" color={c0.success} background={c0.successSoft} size={52} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <T size={22} weight="800" style={{ letterSpacing: -0.5 }}>
+              {topic.title}
+            </T>
+            <View style={{ flexDirection: "row", gap: space.sm, alignItems: "center" }}>
+              <Badge tone="primary">{topic.level}</Badge>
+              <T size={13} tone="muted">
+                {done}/{sections.length} bölüm okundu
+              </T>
+            </View>
+          </View>
         </View>
         <ProgressBar value={sections.length ? done / sections.length : 0} />
-      </View>
+      </Card>
 
       {!!row?.next_review_at && (
-        <Card style={due ? { backgroundColor: c0.primarySoft } : undefined}>
-          <T weight="700">{due ? "Tekrar zamanı geldi" : `Sonraki tekrar: ${formatWhen(row.next_review_at)}`}</T>
-          <T size={14} tone="muted">
-            {due
-              ? "Konuyu hızlıca gözden geçir ve testi tekrar çöz."
-              : "İstersen şimdi de pratik yapabilirsin; takvim tekrar zamanında ilerler."}
-          </T>
+        <Card style={[{ flexDirection: "row", gap: space.md, alignItems: "center" }, due ? { backgroundColor: c0.primarySoft } : null]}>
+          <Icon name="clock" size={26} color={due ? c0.primary : c0.mutedForeground} />
+          <View style={{ flex: 1 }}>
+            <T weight="700">{due ? "Tekrar zamanı geldi" : `Sonraki tekrar: ${formatWhen(row.next_review_at)}`}</T>
+            <T size={14} tone="muted">
+              {due
+                ? "Konuyu hızlıca gözden geçir ve testi tekrar çöz."
+                : "İstersen şimdi de pratik yapabilirsin; takvim tekrar zamanında ilerler."}
+            </T>
+          </View>
         </Card>
       )}
 
@@ -93,7 +105,9 @@ export default function TopicScreen() {
       })}
 
       <Card>
-        <T weight="700">Test ve pratik</T>
+        <T size={18} weight="800">
+          Test ve pratik
+        </T>
         {!allRead && (
           <T size={14} tone="muted">
             Test, bütün bölümleri okuyunca açılır.
@@ -101,6 +115,7 @@ export default function TopicScreen() {
         )}
         <Button
           title={row?.next_review_at ? "Testi tekrar çöz" : "Teste başla"}
+          icon={<Icon name={allRead ? "sparkle" : "lock"} size={18} color={c0.inkForeground} />}
           disabled={!allRead || topic.content.exercises.length === 0}
           onPress={() => router.push({ pathname: "/topic-test/[slug]", params: { slug } })}
         />
@@ -152,16 +167,16 @@ function SectionCard({
       >
         <View
           style={{
-            width: 28,
-            height: 28,
-            borderRadius: 14,
+            width: 32,
+            height: 32,
+            borderRadius: 16,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: read ? c.success : c.muted,
           }}
         >
           {read ? (
-            <Icon name="check" size={16} color="#fff" strokeWidth={2.6} />
+            <Icon name="check" size={16} color={c.card} strokeWidth={2.6} />
           ) : locked ? (
             <Icon name="lock" size={15} color={c.mutedForeground} strokeWidth={2} />
           ) : (
@@ -173,33 +188,46 @@ function SectionCard({
         <T weight="700" style={{ flex: 1 }}>
           {section.title}
         </T>
-        {!locked && <T tone="muted">{open ? "−" : "+"}</T>}
+        {!locked && (
+          <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}>
+            <Icon name="chevronRight" size={18} color={c.mutedForeground} />
+          </View>
+        )}
       </Pressable>
 
       {open && !locked && (
         <View style={{ gap: space.md }}>
-          {section.text ? <T>{section.text}</T> : null}
+          {section.text ? <T style={{ lineHeight: 23 }}>{section.text}</T> : null}
           {section.rules?.map((r) => (
-            <View key={r.title} style={{ gap: 2 }}>
-              <T weight="700">{r.title}</T>
-              <T tone="muted">{r.text}</T>
+            <View key={r.title} style={{ flexDirection: "row", gap: space.md }}>
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.primary, marginTop: 9 }} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <T weight="700">{r.title}</T>
+                <T tone="muted" style={{ lineHeight: 22 }}>
+                  {r.text}
+                </T>
+              </View>
             </View>
           ))}
           {section.formula ? (
-            <View style={{ backgroundColor: c.muted, borderRadius: radius.md, padding: space.md }}>
-              <T weight="700" style={{ fontFamily: "monospace" }}>
+            <View
+              style={{ backgroundColor: c.primarySoft, borderRadius: radius.lg, borderCurve: "continuous", padding: space.lg, gap: 4 }}
+            >
+              <T size={12} weight="700" tone="primary" style={{ textTransform: "uppercase", letterSpacing: 0.8 }}>
+                Formül
+              </T>
+              <T size={17} weight="700">
                 {section.formula}
               </T>
             </View>
           ) : null}
-          {section.examples?.map((e) => (
-            <View key={e.en} style={{ borderLeftWidth: 3, borderLeftColor: c.primary, paddingLeft: space.md }}>
-              <T style={{ fontStyle: "italic" }}>{e.en}</T>
-              <T size={14} tone="muted">
-                {e.tr}
-              </T>
-            </View>
-          ))}
+          {section.examples?.length ? (
+            <Section title="Örnekler (dinlemek için dokun)">
+              {section.examples.map((e) => (
+                <Example key={e.en} en={e.en} tr={e.tr} />
+              ))}
+            </Section>
+          ) : null}
           {section.signals?.length ? (
             <View style={{ gap: space.xs }}>
               <T size={14} weight="700">

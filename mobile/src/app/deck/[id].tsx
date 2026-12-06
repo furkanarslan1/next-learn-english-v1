@@ -4,7 +4,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, View } from "react-native";
-import { Badge, Button, Card, ErrorBox, Loading, ProgressBar, Screen, T } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, IconButton, Loading, ProgressBar, Screen, T } from "@/components/ui";
 import { completeDeckSession, getUserDecks, learnDeck, startDeck, type SessionResult } from "@/lib/api";
 import { getDeck, type DeckWord } from "@/lib/content";
 import { formatWhen } from "@/lib/format";
@@ -14,18 +14,10 @@ import { msUntil, REVIEW_STEPS, stepAfter } from "@/lib/shared";
 import { space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 import { Icon } from "@/components/icons";
+import { SwipeCard } from "@/components/swipe-card";
+import { WordCard } from "@/components/word-card";
+import { haptic } from "@/lib/haptics";
 
-const PART_OF_SPEECH_TR: Record<string, string> = {
-  noun: "isim",
-  verb: "fiil",
-  adjective: "sıfat",
-  adverb: "zarf",
-  "noun/verb": "isim/fiil",
-  preposition: "edat",
-  conjunction: "bağlaç",
-  phrase: "kalıp",
-  "phrasal verb": "deyimsel fiil",
-};
 
 export default function DeckScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -43,18 +35,12 @@ export default function DeckScreen() {
   const { deck, row } = data;
   const learned = profile?.learned_deck_ids.includes(deckId);
 
-  return (
-    <Screen>
-      <Stack.Screen options={{ title: deck.title }} />
-      {learned ? (
-        <Card>
-          <Badge tone="success">Öğrenildi</Badge>
-          <T>Bu destedeki bütün kelimeleri biliyorsun. İstersen pratik yapabilirsin.</T>
-          <PracticeButtons deckId={deckId} />
-        </Card>
-      ) : !row ? (
-        <StartCard deckId={deckId} wordCount={deck.words.length} onStarted={() => reload(true)} />
-      ) : (
+  const title = <Stack.Screen options={{ title: deck.title }} />;
+
+  if (!learned && row) {
+    return (
+      <>
+        {title}
         <Study
           key={row.next_review_at + row.known_word_ids.length}
           deckId={deckId}
@@ -69,6 +55,21 @@ export default function DeckScreen() {
             await reload(true);
           }}
         />
+      </>
+    );
+  }
+
+  return (
+    <Screen>
+      {title}
+      {learned ? (
+        <Card>
+          <Badge tone="success">Öğrenildi</Badge>
+          <T>Bu destedeki bütün kelimeleri biliyorsun. İstersen pratik yapabilirsin.</T>
+          <PracticeButtons deckId={deckId} />
+        </Card>
+      ) : (
+        <StartCard deckId={deckId} wordCount={deck.words.length} onStarted={() => reload(true)} />
       )}
     </Screen>
   );
@@ -156,6 +157,7 @@ function Study({
 
   if (result) {
     return (
+      <Screen>
       <Card>
         {result.learned ? (
           <>
@@ -185,15 +187,18 @@ function Study({
           }}
         />
       </Card>
+      </Screen>
     );
   }
 
   if (words.length === 0) {
     return (
-      <Card>
-        <T>Bu destede bilmediğin kelime kalmadı.</T>
-        <Button title="Desteyi tamamla" loading={busy} onPress={finish} />
-      </Card>
+      <Screen>
+        <Card>
+          <T>Bu destede bilmediğin kelime kalmadı.</T>
+          <Button title="Desteyi tamamla" loading={busy} onPress={finish} />
+        </Card>
+      </Screen>
     );
   }
 
@@ -207,8 +212,37 @@ function Study({
       return next;
     });
 
+  const footer = summary ? undefined : (
+    <>
+      <IconButton
+        label="Önceki kart"
+        icon={<Icon name="chevronLeft" size={22} color={c.foreground} strokeWidth={2.2} />}
+        disabled={index === 0}
+        onPress={() => setIndex((i) => Math.max(0, i - 1))}
+      />
+      <Button
+        style={{ flex: 1 }}
+        variant={isKnown ? "marker" : "outline"}
+        title="Biliyorum"
+        icon={<Icon name="check" size={20} color={isKnown ? c.markerForeground : c.foreground} strokeWidth={2.4} />}
+        accessibilityState={{ selected: isKnown }}
+        accessibilityHint={isKnown ? "İşareti geri alır" : "Kelime bir daha sorulmaz"}
+        onPress={() => {
+          haptic.select();
+          toggle(word.id);
+        }}
+      />
+      <IconButton
+        dark
+        label="Sonraki kart"
+        icon={<Icon name="chevronRight" size={22} color={c.inkForeground} strokeWidth={2.2} />}
+        onPress={() => setIndex((i) => i + 1)}
+      />
+    </>
+  );
+
   return (
-    <View style={{ gap: space.lg }}>
+    <Screen footer={footer} scrollKey={index}>
       <View style={{ gap: space.xs }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           <T size={13} tone="muted">
@@ -268,82 +302,14 @@ function Study({
           />
         </Card>
       ) : (
-        <>
-          <Card style={{ minHeight: 320, padding: space.xl, gap: space.lg }}>
-            <View>
-              <T
-                size={40}
-                weight="800"
-                style={[
-                  { letterSpacing: -1, lineHeight: 48, alignSelf: "flex-start", paddingHorizontal: isKnown ? 6 : 0, borderRadius: 6, overflow: "hidden" },
-                  isKnown && { backgroundColor: c.marker, color: c.markerForeground },
-                ]}
-              >
-                {word.english}
-              </T>
-              {!!word.part_of_speech && (
-                <T size={14} tone="muted" style={{ fontStyle: "italic" }}>
-                  {PART_OF_SPEECH_TR[word.part_of_speech] ?? word.part_of_speech}
-                </T>
-              )}
-            </View>
-            <T size={20} weight="700" tone="primary">
-              {word.turkish}
-            </T>
-            {word.synonyms.length > 0 && (
-              <T size={14}>
-                <T size={14} tone="muted">
-                  Eş anlamlılar:{" "}
-                </T>
-                <T size={14} weight="600">
-                  {word.synonyms.join(", ")}
-                </T>
-              </T>
-            )}
-            {!!word.example_en && (
-              <View>
-                <T style={{ fontStyle: "italic" }}>{word.example_en}</T>
-                {!!word.example_tr && <T tone="muted">{word.example_tr}</T>}
-              </View>
-            )}
-            {!!word.usage_note && (
-              <View>
-                <T size={14} weight="600">
-                  Ne için kullanılır?
-                </T>
-                <T size={14} tone="muted">
-                  {word.usage_note}
-                </T>
-              </View>
-            )}
-          </Card>
-          <Button
-            variant={isKnown ? "marker" : "outline"}
-            title={isKnown ? "Biliyorum (geri al)" : "Biliyorum"}
-            icon={<Icon name="check" size={20} color={isKnown ? c.markerForeground : c.foreground} strokeWidth={2.4} />}
-            accessibilityState={{ selected: isKnown }}
-            onPress={() => toggle(word.id)}
-          />
-        </>
+        <SwipeCard
+          key={word.id}
+          canGoBack={index > 0}
+          onSwipe={(direction) => setIndex((i) => (direction === "next" ? i + 1 : Math.max(0, i - 1)))}
+        >
+          <WordCard word={word} known={isKnown} />
+        </SwipeCard>
       )}
-
-      <View style={{ flexDirection: "row", gap: space.sm }}>
-        <Button
-          style={{ flex: 1 }}
-          variant="outline"
-          title="Önceki"
-          icon={<Icon name="chevronLeft" size={18} color={c.foreground} />}
-          disabled={index === 0}
-          onPress={() => setIndex((i) => Math.max(0, i - 1))}
-        />
-        <Button
-          style={{ flex: 1 }}
-          title="Sonraki"
-          icon={<Icon name="chevronRight" size={18} color={c.inkForeground} />}
-          disabled={summary}
-          onPress={() => setIndex((i) => i + 1)}
-        />
-      </View>
-    </View>
+    </Screen>
   );
 }

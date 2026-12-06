@@ -9,7 +9,7 @@ import { useSession } from "@/lib/session";
 import { MAX_ACTIVE_DECKS } from "@/lib/shared";
 import { space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
-import { Icon } from "@/components/icons";
+import { Icon, IconTile } from "@/components/icons";
 
 export default function Words() {
   const c = useColors();
@@ -60,6 +60,14 @@ export default function Words() {
             <View key={d.id}>
               {i > 0 && <Divider />}
               <Row
+                left={
+                  <IconTile
+                    name={isLearned ? "check" : "cards"}
+                    color={isLearned ? c.success : u ? c.primary : c.mutedForeground}
+                    background={isLearned ? c.successSoft : u ? c.primarySoft : c.muted}
+                    size={40}
+                  />
+                }
                 title={d.title}
                 subtitle={
                   isLearned
@@ -85,9 +93,9 @@ export default function Words() {
         <T weight="700">Genel pratik</T>
         <T size={14} tone="muted">Bildiğin kelimelerden rastgele 10 soru. Takvimi etkilemez.</T>
         <View>
-          <Row title="Doğru / Yanlış" onPress={() => router.push({ pathname: "/quiz", params: { source: "practice", mode: "tf" } })} right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />} />
-          <Row title="Boşluk doldurma" onPress={() => router.push({ pathname: "/quiz", params: { source: "practice", mode: "fill" } })} right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />} />
-          <Row title="Eşleştirme" onPress={() => router.push({ pathname: "/quiz", params: { source: "practice", mode: "match" } })} right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />} />
+          <Row title="Doğru / Yanlış" left={<IconTile name="check" color={c.primary} background={c.primarySoft} size={36} />} onPress={() => router.push({ pathname: "/quiz", params: { source: "practice", mode: "tf" } })} right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />} />
+          <Row title="Boşluk doldurma" left={<IconTile name="doc" color={c.primary} background={c.primarySoft} size={36} />} onPress={() => router.push({ pathname: "/quiz", params: { source: "practice", mode: "fill" } })} right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />} />
+          <Row title="Eşleştirme" left={<IconTile name="cards" color={c.primary} background={c.primarySoft} size={36} />} onPress={() => router.push({ pathname: "/quiz", params: { source: "practice", mode: "match" } })} right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />} />
         </View>
       </Card>
     </Screen>

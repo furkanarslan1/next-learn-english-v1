@@ -6,7 +6,7 @@ import { clearContentCache } from "@/lib/content";
 import { formatWhen } from "@/lib/format";
 import { loadProgress } from "@/lib/progress";
 import { useLoad } from "@/lib/use-load";
-import { Icon } from "@/components/icons";
+import { Icon, IconTile } from "@/components/icons";
 import { useColors } from "@/lib/theme";
 
 export default function Grammar() {
@@ -55,6 +55,14 @@ export default function Grammar() {
             <View key={t.id}>
               {i > 0 && <Divider />}
               <Row
+                left={
+                  <IconTile
+                    name="book"
+                    color={u?.next_review_at ? c.success : u?.sections_done ? c.primary : c.mutedForeground}
+                    background={u?.next_review_at ? c.successSoft : u?.sections_done ? c.primarySoft : c.muted}
+                    size={40}
+                  />
+                }
                 title={t.title}
                 subtitle={subtitle}
                 right={

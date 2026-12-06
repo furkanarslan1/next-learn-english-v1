@@ -307,6 +307,7 @@ export type Database = {
       }
       words: {
         Row: {
+          details: Json | null
           created_at: string
           english: string
           example_en: string | null
@@ -319,6 +320,7 @@ export type Database = {
           usage_note: string | null
         }
         Insert: {
+          details?: Json | null
           created_at?: string
           english: string
           example_en?: string | null
@@ -331,6 +333,7 @@ export type Database = {
           usage_note?: string | null
         }
         Update: {
+          details?: Json | null
           created_at?: string
           english?: string
           example_en?: string | null

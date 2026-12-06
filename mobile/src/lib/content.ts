@@ -4,11 +4,12 @@
 // tightest limit) low.
 
 import "expo-sqlite/localStorage/install"; // localStorage on iOS/Android
-import { parseGrammarContent, type GrammarContent } from "./shared";
+import { parseGrammarContent, parseWordDetails, type GrammarContent, type WordDetails } from "./shared";
 import { supabase } from "./supabase";
 
 const TTL_MS = 24 * 60 * 60 * 1000;
-const PREFIX = "content:v1:";
+// Bump the version when the cached shape changes, so phones reload it.
+const PREFIX = "content:v3:";
 
 type Entry<T> = { at: number; data: T };
 
@@ -33,6 +34,16 @@ async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
     if (stale) return stale.data; // offline: old content is better than nothing
     throw e;
   }
+}
+
+// Entries of older cache versions are never read again: drop them.
+try {
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const key = localStorage.key(i);
+    if (key?.startsWith("content:") && !key.startsWith(PREFIX)) localStorage.removeItem(key);
+  }
+} catch {
+  // Not important enough to fail on.
 }
 
 /** Forgets all cached content (pull to refresh). */
@@ -61,6 +72,8 @@ export type DeckWord = {
   example_tr: string | null;
   usage_note: string | null;
   synonyms: string[];
+  /** Rich card content; null for words that only have the basic fields. */
+  details: WordDetails | null;
 };
 
 export function getDecks(): Promise<DeckSummary[]> {
@@ -86,7 +99,7 @@ export function getDeck(deckId: number): Promise<{ title: string; words: DeckWor
     const { data, error } = await supabase
       .from("decks")
       .select(
-        "title, deck_words(position, words(id, english, turkish, part_of_speech, example_en, example_tr, usage_note, synonyms))",
+        "title, deck_words(position, words(id, english, turkish, part_of_speech, example_en, example_tr, usage_note, synonyms, details))",
       )
       .eq("id", deckId)
       .maybeSingle();
@@ -96,7 +109,7 @@ export function getDeck(deckId: number): Promise<{ title: string; words: DeckWor
       title: data.title,
       words: data.deck_words
         .sort((a, b) => a.position - b.position)
-        .flatMap((dw) => (dw.words ? [dw.words] : [])),
+        .flatMap((dw) => (dw.words ? [{ ...dw.words, details: parseWordDetails(dw.words.details) }] : [])),
     };
   });
 }
