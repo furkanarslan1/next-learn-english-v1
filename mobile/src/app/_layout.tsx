@@ -37,6 +37,9 @@ function RootStack() {
   return (
     <>
       <StatusBar style="auto" />
+      {/* Every screen file must be listed in one of these groups. An unlisted
+          screen is never guarded, and Expo Router may pick it as the fallback
+          (it takes the first open screen in file-name order). */}
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: c.background },
@@ -63,6 +66,7 @@ function RootStack() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="deck/[id]" options={{ title: "" }} />
           <Stack.Screen name="quiz" options={{ title: "Pratik" }} />
+          <Stack.Screen name="hard" options={{ title: "Zorlandıklarım" }} />
           <Stack.Screen name="plans" options={{ title: "Paketler" }} />
           <Stack.Screen name="topic/[slug]" options={{ title: "" }} />
           <Stack.Screen name="topic-test/[slug]" options={{ title: "Test" }} />
