@@ -3,7 +3,7 @@ import { useState } from "react";
 import { RefreshControl, View } from "react-native";
 import { Badge, Card, Divider, ErrorBox, Loading, ProgressBar, Row, Screen, Segments, T, Title } from "@/components/ui";
 import { formatWhen } from "@/lib/format";
-import { clearContentCache } from "@/lib/content";
+import { refreshAll } from "@/lib/refresh";
 import { loadProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
 import { MAX_ACTIVE_DECKS } from "@/lib/shared";
@@ -23,12 +23,10 @@ export default function Words() {
 
   const learned = new Set(profile?.learned_deck_ids ?? []);
   const active = new Map(data.userDecks.map((u) => [u.deck_id, u]));
-  const tabs = [
-    ...[...new Set(data.decks.filter((d) => d.category === "general" && d.level).map((d) => d.level!))].sort(),
-    ...(data.decks.some((d) => d.category === "yds") ? ["YDS"] : []),
-  ];
+  const tabs = [...new Set(data.decks.filter((d) => d.level).map((d) => d.level!))].sort();
   const current = tab ?? tabs[0] ?? "";
-  const decks = data.decks.filter((d) => (current === "YDS" ? d.category === "yds" : d.level === current));
+  const decks = data.decks.filter((d) => d.level === current);
+  const hard = data.hardWords.length;
 
   return (
     <Screen
@@ -37,9 +35,7 @@ export default function Words() {
         <RefreshControl
           refreshing={false}
           onRefresh={() => {
-            clearContentCache();
-            void refreshProfile();
-            void reload();
+            void refreshAll().then(() => Promise.all([refreshProfile(), reload(true)]));
           }}
         />
       }
@@ -49,6 +45,20 @@ export default function Words() {
         Aynı anda en fazla {MAX_ACTIVE_DECKS} deste çalışabilirsin ({data.activeDecks}/{MAX_ACTIVE_DECKS} aktif).
         &quot;Biliyorum&quot; dediğin kelimeler bir daha sorulmaz.
       </T>
+
+      <Card style={{ padding: 0, overflow: "hidden" }}>
+        <Row
+          title="Zorlandıklarım"
+          subtitle={
+            hard
+              ? `${hard} kelime: çalıştığın destelerde henüz "Biliyorum" demediklerin`
+              : "Bir desteyi çalıştıktan sonra bilmediğin kelimeler burada toplanır"
+          }
+          left={<IconTile name="flame" color={hard ? c.primary : c.mutedForeground} background={hard ? c.primarySoft : c.muted} size={40} />}
+          right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />}
+          onPress={() => router.push("/hard")}
+        />
+      </Card>
 
       <Segments options={tabs} value={current} onChange={setTab} />
 

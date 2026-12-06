@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, View } from "react-native";
 import { Badge, Button, Card, ErrorBox, Heading, Loading, ProgressBar, Screen, T, Title } from "@/components/ui";
 import { formatWhen } from "@/lib/format";
 import { loadProgress, type ReviewItem } from "@/lib/progress";
+import { refreshAll } from "@/lib/refresh";
 import { useSession } from "@/lib/session";
 import {
   groupSchedule,
@@ -43,7 +44,7 @@ export default function Today() {
   const next = groups ? [...groups.today, ...groups.week, ...groups.later][0] : undefined;
 
   return (
-    <Screen top refreshControl={<RefreshControl refreshing={false} onRefresh={() => reload()} />}>
+    <Screen top refreshControl={<RefreshControl refreshing={false} onRefresh={() => void refreshAll().then(() => reload(true))} />}>
       <View>
         {data && (
           <T size={13} weight="600" tone="muted" style={{ textTransform: "capitalize" }}>

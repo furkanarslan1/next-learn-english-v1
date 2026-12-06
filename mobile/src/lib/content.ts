@@ -1,26 +1,34 @@
 // Shared content (decks, words, grammar topics) is the same for every user and
-// rarely changes, so it is kept on the device for a day. Opening a deck or a
-// topic again costs no request. This keeps Supabase egress (the free plan's
-// tightest limit) low.
+// rarely changes, so it is kept on the device for weeks. Instead of reloading it
+// on a timer, the app asks for one tiny number (content_version) at most every
+// 30 minutes and reloads content only when that number changed. Opening a deck
+// or a topic again costs no request. This keeps Supabase egress (the free plan's
+// tightest limit) low and still shows new words right away.
 
 import "expo-sqlite/localStorage/install"; // localStorage on iOS/Android
 import { parseGrammarContent, parseWordDetails, type GrammarContent, type WordDetails } from "./shared";
 import { supabase } from "./supabase";
 
-const TTL_MS = 24 * 60 * 60 * 1000;
+const TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** Used while the version can't be checked (offline, or an older database). */
+const UNCHECKED_TTL_MS = 24 * 60 * 60 * 1000;
+const VERSION_CHECK_MS = 30 * 60 * 1000;
+const VERSION_KEY = "meta:content-version";
 // Bump the version when the cached shape changes, so phones reload it.
-const PREFIX = "content:v3:";
+const PREFIX = "content:v4:";
 
 type Entry<T> = { at: number; data: T };
 
 /** Returns cached data when fresh; otherwise loads it, and falls back to stale data offline. */
 async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const versionChecked = await checkContentVersion();
+  const ttl = versionChecked ? TTL_MS : UNCHECKED_TTL_MS;
   let stale: Entry<T> | null = null;
   try {
     const raw = localStorage.getItem(PREFIX + key);
     if (raw) {
       const entry = JSON.parse(raw) as Entry<T>;
-      if (Date.now() - entry.at < TTL_MS) return entry.data;
+      if (Date.now() - entry.at < ttl) return entry.data;
       stale = entry;
     }
   } catch {
@@ -46,7 +54,31 @@ try {
   // Not important enough to fail on.
 }
 
-/** Forgets all cached content (pull to refresh). */
+let versionCheck: Promise<boolean> | null = null;
+let versionCheckedAt = 0;
+
+/**
+ * Compares the database's content version with the one this phone last saw and
+ * drops the cached content when it changed. Runs at most every 30 minutes
+ * (or now, with `force`). Resolves false when the check could not be made.
+ */
+export function checkContentVersion(force = false): Promise<boolean> {
+  if (!force && versionCheck && Date.now() - versionCheckedAt < VERSION_CHECK_MS) return versionCheck;
+  versionCheckedAt = Date.now();
+  versionCheck = (async () => {
+    const { data, error } = await supabase.from("content_version").select("version").maybeSingle();
+    if (error || !data) return false;
+    const version = String(data.version);
+    if (localStorage.getItem(VERSION_KEY) !== version) {
+      clearContentCache();
+      localStorage.setItem(VERSION_KEY, version);
+    }
+    return true;
+  })().catch(() => false);
+  return versionCheck;
+}
+
+/** Forgets all cached content. */
 export function clearContentCache() {
   for (let i = localStorage.length - 1; i >= 0; i--) {
     const key = localStorage.key(i);

@@ -1,6 +1,7 @@
 // Per-user data and actions. Every rule (scheduling, grading, limits, streak) runs
 // in the database functions, shared with the web app; this file only calls them.
 
+import { invalidate, memo } from "./memo";
 import { supabase } from "./supabase";
 
 export type Profile = {
@@ -32,14 +33,16 @@ export type UserTopic = {
 
 /** Error codes raised by the database functions, in Turkish. */
 const MESSAGES: Record<string, string> = {
-  max_active_decks: "Aynı anda en fazla 3 deste çalışabilirsin. Önce birini bitir.",
+  max_active_decks:
+    "Aynı anda en fazla 3 deste çalışabilirsin. Önce birini bitir.",
   deck_learned: "Bu desteyi zaten öğrendin.",
   deck_not_active: "Bu deste aktif değil.",
   invalid_answers: "Cevaplar okunamadı. Testi baştan çöz.",
   opponent_not_found: "Bu nickname ile bir oyuncu bulunamadı.",
   cannot_duel_self: "Kendine meydan okuyamazsın.",
   not_enough_words: "Düello için yeterli kelime yok.",
-  too_many_duels: "Son bir saatte çok fazla düello açtın. Biraz sonra tekrar dene.",
+  too_many_duels:
+    "Son bir saatte çok fazla düello açtın. Biraz sonra tekrar dene.",
   duel_expired: "Bu düellonun süresi doldu.",
   duel_cancelled: "Rakip hesabını sildiği için bu düello iptal oldu.",
   already_submitted: "Bu düelloyu zaten oynadın.",
@@ -61,7 +64,16 @@ function fail(error: { message?: string; code?: string } | null): never {
   );
 }
 
-export async function getProfile(): Promise<Profile | null> {
+/** Per-user data stays fresh this long; every save below clears it at once. */
+const USER_TTL = 10 * 60 * 1000;
+/** Duels change when the other player moves, so they are refreshed more often. */
+const DUELS_TTL = 30 * 1000;
+
+export function getProfile(): Promise<Profile | null> {
+  return memo("user:profile", USER_TTL, loadProfile);
+}
+
+async function loadProfile(): Promise<Profile | null> {
   const { data, error } = await supabase
     .from("profiles")
     .select(
@@ -72,20 +84,24 @@ export async function getProfile(): Promise<Profile | null> {
   return data;
 }
 
-export async function getUserDecks(): Promise<UserDeck[]> {
-  const { data, error } = await supabase
-    .from("user_decks")
-    .select("deck_id, stage, next_review_at, known_word_ids");
-  if (error) fail(error);
-  return data ?? [];
+export function getUserDecks(): Promise<UserDeck[]> {
+  return memo("user:decks", USER_TTL, async () => {
+    const { data, error } = await supabase
+      .from("user_decks")
+      .select("deck_id, stage, next_review_at, known_word_ids");
+    if (error) fail(error);
+    return data ?? [];
+  });
 }
 
-export async function getUserTopics(): Promise<UserTopic[]> {
-  const { data, error } = await supabase
-    .from("user_grammar")
-    .select("topic_id, stage, next_review_at, sections_done, success_count");
-  if (error) fail(error);
-  return data ?? [];
+export function getUserTopics(): Promise<UserTopic[]> {
+  return memo("user:topics", USER_TTL, async () => {
+    const { data, error } = await supabase
+      .from("user_grammar")
+      .select("topic_id, stage, next_review_at, sections_done, success_count");
+    if (error) fail(error);
+    return data ?? [];
+  });
 }
 
 /** Same rule as the database check on profiles.username. */
@@ -95,19 +111,25 @@ export async function setNickname(nickname: string) {
   const { data: claims } = await supabase.auth.getClaims();
   const id = claims?.claims.sub;
   if (!id) throw new ApiError("Oturum bulunamadı. Tekrar giriş yap.");
-  const { error } = await supabase.from("profiles").update({ username: nickname }).eq("id", id);
+  const { error } = await supabase
+    .from("profiles")
+    .update({ username: nickname })
+    .eq("id", id);
   if (error) fail(error);
+  invalidate("user:");
 }
 
 export async function startDeck(deckId: number) {
   const { error } = await supabase.rpc("start_deck", { p_deck_id: deckId });
   if (error) fail(error);
+  invalidate("user:");
 }
 
 /** Marks the whole deck as learned (all its words drop out of reviews). */
 export async function learnDeck(deckId: number) {
   const { error } = await supabase.rpc("learn_deck", { p_deck_id: deckId });
   if (error) fail(error);
+  invalidate("user:");
 }
 
 export type SessionResult =
@@ -121,12 +143,16 @@ export type SessionResult =
       word_count: number;
     };
 
-export async function completeDeckSession(deckId: number, known: number[]): Promise<SessionResult> {
+export async function completeDeckSession(
+  deckId: number,
+  known: number[],
+): Promise<SessionResult> {
   const { data, error } = await supabase.rpc("complete_deck_session", {
     p_deck_id: deckId,
     p_known: known,
   });
   if (error) fail(error);
+  invalidate("user:");
   return data as SessionResult;
 }
 
@@ -136,6 +162,7 @@ export async function completeGrammarSection(topicId: number, section: number) {
     p_section: section,
   });
   if (error) fail(error);
+  invalidate("user:");
 }
 
 export type TestResult = {
@@ -146,12 +173,16 @@ export type TestResult = {
   next_review_at: string;
 };
 
-export async function completeGrammarTest(topicId: number, answers: number[]): Promise<TestResult> {
+export async function completeGrammarTest(
+  topicId: number,
+  answers: number[],
+): Promise<TestResult> {
   const { data, error } = await supabase.rpc("complete_grammar_test", {
     p_topic_id: topicId,
     p_answers: answers,
   });
   if (error) fail(error);
+  invalidate("user:");
   return data as TestResult;
 }
 
@@ -175,32 +206,51 @@ export type DuelRow = {
 
 export type DuelQuestion = { english: string; options: string[] };
 
-export async function getDuels(duelId?: string): Promise<DuelRow[]> {
-  const { data, error } = await supabase.rpc("my_duels", duelId ? { p_duel_id: duelId } : {});
-  if (error) fail(error);
-  return (data ?? []) as DuelRow[];
+export function getDuels(duelId?: string): Promise<DuelRow[]> {
+  return memo(`user:duels:${duelId ?? "all"}`, DUELS_TTL, async () => {
+    const { data, error } = await supabase.rpc(
+      "my_duels",
+      duelId ? { p_duel_id: duelId } : {},
+    );
+    if (error) fail(error);
+    return (data ?? []) as DuelRow[];
+  });
 }
 
 export async function createDuel(nickname: string): Promise<string> {
-  const { data, error } = await supabase.rpc("create_duel", { p_opponent_nickname: nickname });
+  const { data, error } = await supabase.rpc("create_duel", {
+    p_opponent_nickname: nickname,
+  });
   if (error || !data) fail(error);
+  invalidate("user:");
   return data;
 }
 
 export async function startDuel(duelId: string): Promise<DuelQuestion[]> {
-  const { data, error } = await supabase.rpc("start_duel", { p_duel_id: duelId });
+  const { data, error } = await supabase.rpc("start_duel", {
+    p_duel_id: duelId,
+  });
   if (error || !Array.isArray(data)) fail(error);
+  invalidate("user:");
   return data as DuelQuestion[];
 }
 
-export async function submitDuel(duelId: string, answers: number[]): Promise<number> {
-  const { data, error } = await supabase.rpc("submit_duel", { p_duel_id: duelId, p_answers: answers });
+export async function submitDuel(
+  duelId: string,
+  answers: number[],
+): Promise<number> {
+  const { data, error } = await supabase.rpc("submit_duel", {
+    p_duel_id: duelId,
+    p_answers: answers,
+  });
   if (error) fail(error);
+  invalidate("user:");
   return data as number;
 }
 
 export async function deleteAccount() {
   const { error } = await supabase.rpc("delete_my_account");
   if (error) fail(error);
+  invalidate("user:");
   await supabase.auth.signOut();
 }

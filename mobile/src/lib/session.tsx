@@ -1,6 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
 import { getProfile, type Profile } from "./api";
+import { invalidate } from "./memo";
 import { clearReminders } from "./notifications";
 import { supabase } from "./supabase";
 
@@ -60,6 +61,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Token refreshes don't change who is signed in. The profile query runs
       // outside the callback: awaiting Supabase calls inside it can deadlock.
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        // Another account must never see the previous one's cached progress.
+        if (event !== "USER_UPDATED") invalidate();
         setTimeout(() => apply(next), 0);
       }
     });

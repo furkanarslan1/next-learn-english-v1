@@ -2,7 +2,8 @@
 // per request) joined with the cached content (decks, topics).
 
 import { getUserDecks, getUserTopics, type UserDeck, type UserTopic } from "./api";
-import { getDecks, getGrammarTopics, type DeckSummary, type TopicSummary } from "./content";
+import { getDecks, getGrammarTopics, type DeckSummary, type DeckWord, type TopicSummary } from "./content";
+import { getHardWords } from "./hard-words";
 import { scheduleReminders } from "./notifications";
 
 export type ReviewItem = {
@@ -25,6 +26,8 @@ export type Progress = {
   topics: TopicSummary[];
   userDecks: UserDeck[];
   userTopics: UserTopic[];
+  /** Words the user keeps struggling with (see hard-words.ts). */
+  hardWords: DeckWord[];
 };
 
 export async function loadProgress(): Promise<Progress> {
@@ -46,7 +49,7 @@ export async function loadProgress(): Promise<Progress> {
               kind: "deck" as const,
               id: d.id,
               title: d.title,
-              label: d.category === "yds" ? "YDS" : (d.level ?? ""),
+              label: d.level ?? "",
               next_review_at: u.next_review_at,
               stage: u.stage,
               known: u.known_word_ids.length,
@@ -76,5 +79,6 @@ export async function loadProgress(): Promise<Progress> {
   // Keep the phone's reminders in step with the schedule.
   void scheduleReminders(items.map((i) => ({ at: i.next_review_at, title: i.title }))).catch(() => {});
 
-  return { items, activeDecks: userDecks.length, decks, topics, userDecks, userTopics };
+  const hardWords = await getHardWords(userDecks).catch(() => []);
+  return { items, activeDecks: userDecks.length, decks, topics, userDecks, userTopics, hardWords };
 }

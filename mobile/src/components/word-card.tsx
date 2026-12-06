@@ -2,11 +2,10 @@
 // when to use it, examples and usage notes; older words show their basic fields.
 
 import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Icon } from "@/components/icons";
 import { Badge, Card, T } from "@/components/ui";
 import type { DeckWord } from "@/lib/content";
-import { speak } from "@/lib/speech";
 import { radius, space, useColors } from "@/lib/theme";
 
 const PART_OF_SPEECH_TR: Record<string, string> = {
@@ -40,8 +39,8 @@ export function WordCard({ word, known }: { word: DeckWord; known: boolean }) {
           ) : null}
         </View>
 
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-          <View style={{ flex: 1, gap: 2 }}>
+        <View>
+          <View style={{ gap: 2 }}>
             <T
               size={38}
               weight="800"
@@ -58,23 +57,6 @@ export function WordCard({ word, known }: { word: DeckWord; known: boolean }) {
               </T>
             ) : null}
           </View>
-          <Pressable
-            onPress={() => speak(word.english)}
-            accessibilityRole="button"
-            accessibilityLabel={`${word.english} telaffuzunu dinle`}
-            hitSlop={8}
-            style={({ pressed }) => ({
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: c.primarySoft,
-              transform: [{ scale: pressed ? 0.92 : 1 }],
-            })}
-          >
-            <Icon name="speaker" size={24} color={c.primary} strokeWidth={2} />
-          </Pressable>
         </View>
 
         <T size={20} weight="700" tone="primary">
@@ -206,23 +188,11 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** An example sentence; tapping it reads the English aloud. */
+/** An example sentence with its translation. */
 export function Example({ en, tr }: { en: string; tr: string }) {
   const c = useColors();
   return (
-    <Pressable
-      onPress={() => speak(en)}
-      accessibilityRole="button"
-      accessibilityHint="İngilizce cümleyi sesli okur"
-      style={({ pressed }) => ({
-        borderLeftWidth: 3,
-        borderLeftColor: c.primary,
-        paddingLeft: space.md,
-        paddingVertical: 2,
-        gap: 2,
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
+    <View style={{ borderLeftWidth: 3, borderLeftColor: c.primary, paddingLeft: space.md, paddingVertical: 2, gap: 2 }}>
       <T weight="500" style={{ lineHeight: 22 }}>
         {en}
       </T>
@@ -231,6 +201,6 @@ export function Example({ en, tr }: { en: string; tr: string }) {
           {tr}
         </T>
       ) : null}
-    </Pressable>
+    </View>
   );
 }

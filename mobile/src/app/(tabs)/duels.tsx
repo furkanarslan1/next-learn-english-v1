@@ -9,6 +9,7 @@ import { createDuel, getDuels, NICKNAME_PATTERN } from "@/lib/api";
 import { duelOutcome, OUTCOME_LABEL } from "@/lib/shared";
 import { IconTile } from "@/components/icons";
 import { space, useColors } from "@/lib/theme";
+import { refreshAll } from "@/lib/refresh";
 import { useLoad } from "@/lib/use-load";
 
 export default function Duels() {
@@ -38,7 +39,7 @@ export default function Duels() {
   const closed = (data ?? []).filter((d) => d.status !== "active");
 
   return (
-    <Screen top refreshControl={<RefreshControl refreshing={false} onRefresh={() => reload()} />}>
+    <Screen top refreshControl={<RefreshControl refreshing={false} onRefresh={() => void refreshAll().then(() => reload(true))} />}>
       <Title>Düello</Title>
       <Card>
         <T weight="700">Arkadaşına meydan oku</T>
