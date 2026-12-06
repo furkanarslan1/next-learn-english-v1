@@ -4,7 +4,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, RefreshControl, View } from "react-native";
-import { Badge, Button, Card, Divider, ErrorBox, Input, Loading, Row, Screen, T, Title } from "@/components/ui";
+import { Badge, Button, Card, Divider, ErrorBox, Heading, Input, Loading, Row, Screen, T, Title } from "@/components/ui";
 import { createDuel, getDuels, NICKNAME_PATTERN } from "@/lib/api";
 import { duelOutcome, OUTCOME_LABEL } from "@/lib/shared";
 import { space } from "@/lib/theme";
@@ -73,9 +73,7 @@ export default function Duels() {
 function List({ title, rows, empty }: { title: string; rows: Awaited<ReturnType<typeof getDuels>>; empty?: string }) {
   return (
     <View style={{ gap: space.sm }}>
-      <T size={13} weight="700" tone="muted" style={{ textTransform: "uppercase", letterSpacing: 0.5 }}>
-        {title}
-      </T>
+      <Heading>{title}</Heading>
       {rows.length === 0 ? (
         <T tone="muted">{empty}</T>
       ) : (

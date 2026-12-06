@@ -43,7 +43,7 @@ export default function Forgot() {
           accessibilityLabel="E-posta"
         />
       </View>
-      {message && (
+      {!!message && (
         <T size={14} tone={message.ok ? "success" : "destructive"} accessibilityRole="alert">
           {message.text}
         </T>

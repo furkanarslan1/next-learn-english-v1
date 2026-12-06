@@ -13,6 +13,7 @@ import { useSession } from "@/lib/session";
 import { msUntil, REVIEW_STEPS, stepAfter } from "@/lib/shared";
 import { space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
+import { Icon } from "@/components/icons";
 
 const PART_OF_SPEECH_TR: Record<string, string> = {
   noun: "isim",
@@ -268,19 +269,19 @@ function Study({
         </Card>
       ) : (
         <>
-          <Card style={{ minHeight: 300, borderLeftWidth: 4, borderLeftColor: c.destructive }}>
+          <Card style={{ minHeight: 320, padding: space.xl, gap: space.lg }}>
             <View>
               <T
-                size={38}
+                size={40}
                 weight="800"
                 style={[
-                  { letterSpacing: -0.5, alignSelf: "flex-start" },
+                  { letterSpacing: -1, lineHeight: 48, alignSelf: "flex-start", paddingHorizontal: isKnown ? 6 : 0, borderRadius: 6, overflow: "hidden" },
                   isKnown && { backgroundColor: c.marker, color: c.markerForeground },
                 ]}
               >
                 {word.english}
               </T>
-              {word.part_of_speech && (
+              {!!word.part_of_speech && (
                 <T size={14} tone="muted" style={{ fontStyle: "italic" }}>
                   {PART_OF_SPEECH_TR[word.part_of_speech] ?? word.part_of_speech}
                 </T>
@@ -299,13 +300,13 @@ function Study({
                 </T>
               </T>
             )}
-            {word.example_en && (
+            {!!word.example_en && (
               <View>
                 <T style={{ fontStyle: "italic" }}>{word.example_en}</T>
-                {word.example_tr && <T tone="muted">{word.example_tr}</T>}
+                {!!word.example_tr && <T tone="muted">{word.example_tr}</T>}
               </View>
             )}
-            {word.usage_note && (
+            {!!word.usage_note && (
               <View>
                 <T size={14} weight="600">
                   Ne için kullanılır?
@@ -318,7 +319,8 @@ function Study({
           </Card>
           <Button
             variant={isKnown ? "marker" : "outline"}
-            title={isKnown ? "✓ Biliyorum (geri al)" : "Biliyorum"}
+            title={isKnown ? "Biliyorum (geri al)" : "Biliyorum"}
+            icon={<Icon name="check" size={20} color={isKnown ? c.markerForeground : c.foreground} strokeWidth={2.4} />}
             accessibilityState={{ selected: isKnown }}
             onPress={() => toggle(word.id)}
           />
@@ -329,11 +331,18 @@ function Study({
         <Button
           style={{ flex: 1 }}
           variant="outline"
-          title="‹ Önceki"
+          title="Önceki"
+          icon={<Icon name="chevronLeft" size={18} color={c.foreground} />}
           disabled={index === 0}
           onPress={() => setIndex((i) => Math.max(0, i - 1))}
         />
-        <Button style={{ flex: 1 }} title="Sonraki ›" disabled={summary} onPress={() => setIndex((i) => i + 1)} />
+        <Button
+          style={{ flex: 1 }}
+          title="Sonraki"
+          icon={<Icon name="chevronRight" size={18} color={c.inkForeground} />}
+          disabled={summary}
+          onPress={() => setIndex((i) => i + 1)}
+        />
       </View>
     </View>
   );

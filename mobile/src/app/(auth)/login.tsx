@@ -1,5 +1,5 @@
 import { Link } from "expo-router";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import { AuthForm } from "@/components/auth-form";
 import { Screen, T } from "@/components/ui";
 import { isNetworkError, NETWORK_MESSAGE, supabase } from "@/lib/supabase";
@@ -10,21 +10,12 @@ export default function Login() {
   return (
     <Screen top>
       <View style={{ alignItems: "center", gap: space.md, paddingVertical: space.xl }}>
-        {/* The app's mark: a small ruled index card. */}
-        <View
-          style={{
-            width: 64,
-            height: 48,
-            borderRadius: 8,
-            backgroundColor: c.card,
-            borderWidth: 1,
-            borderColor: c.border,
-            borderLeftWidth: 4,
-            borderLeftColor: c.destructive,
-            transform: [{ rotate: "-6deg" }],
-          }}
+        <Image
+          source={require("../../../assets/images/icon.png")}
+          style={{ width: 88, height: 88, borderRadius: 22, borderCurve: "continuous", borderWidth: 1, borderColor: c.border }}
+          accessibilityIgnoresInvertColors
         />
-        <T size={30} weight="800">
+        <T size={32} weight="800" style={{ letterSpacing: -0.8 }}>
           İngilizce Öğren
         </T>
         <T tone="muted" style={{ textAlign: "center" }}>

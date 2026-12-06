@@ -9,6 +9,7 @@ import { loadProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { space, useColors } from "@/lib/theme";
+import { Icon } from "@/components/icons";
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL;
 
@@ -138,16 +139,16 @@ export default function Profile() {
         </View>
       </Card>
 
-      {WEB_URL && (
+      {!!WEB_URL && (
         <Card style={{ padding: 0, gap: 0 }}>
-          <Row title="Gizlilik politikası" right={<T tone="muted">›</T>} onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}/privacy`)} />
+          <Row title="Gizlilik politikası" left={<Icon name="shield" size={22} color={c.foreground} />} right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />} onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}/privacy`)} />
           <Divider />
-          <Row title="Kullanım koşulları" right={<T tone="muted">›</T>} onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}/terms`)} />
+          <Row title="Kullanım koşulları" left={<Icon name="doc" size={22} color={c.foreground} />} right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />} onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}/terms`)} />
         </Card>
       )}
 
-      <Button variant="outline" title="Çıkış yap" onPress={() => void supabase.auth.signOut()} />
-      <Button variant="danger" title="Hesabı sil" onPress={confirmDelete} />
+      <Button variant="outline" icon={<Icon name="logout" size={20} color={c.foreground} />} title="Çıkış yap" onPress={() => void supabase.auth.signOut()} />
+      <Button variant="danger" icon={<Icon name="trash" size={20} color={c.destructive} />} title="Hesabı sil" onPress={confirmDelete} />
     </Screen>
   );
 }

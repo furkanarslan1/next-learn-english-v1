@@ -22,7 +22,7 @@
       "package": "com.ingilizceogren.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#4B3FD9",
+        "backgroundColor": "#D9643A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -45,13 +45,13 @@
         "expo-notifications",
         {
           "enableRemoteNotifications": false,
-          "color": "#4B3FD9"
+          "color": "#D9643A"
         }
       ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#4B3FD9",
+          "backgroundColor": "#D9643A",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 160
         }

@@ -97,12 +97,12 @@ export default function TopicTest() {
           const isPicked = picked(shown) === i;
           const isRight = i === ex.answer;
           const border = !answered
-            ? c.border
+            ? "transparent"
             : isRight
               ? c.success
               : isPicked
                 ? c.destructive
-                : c.border;
+                : "transparent";
           return (
             <Pressable
               key={o + i}
@@ -112,8 +112,9 @@ export default function TopicTest() {
               style={({ pressed }) => ({
                 borderWidth: 2,
                 borderColor: border,
-                borderRadius: radius.md,
-                padding: space.md,
+                borderRadius: radius.lg,
+                borderCurve: "continuous",
+                padding: space.lg,
                 backgroundColor: c.card,
                 opacity: pressed ? 0.8 : 1,
               })}

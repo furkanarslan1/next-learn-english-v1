@@ -17,7 +17,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { radius, space, useColors } from "@/lib/theme";
+import { radius, space, useColors, useShadow } from "@/lib/theme";
 
 export function Screen({
   children,
@@ -82,20 +82,37 @@ export function T({
   );
 }
 
-export function Title({ children }: { children: ReactNode }) {
+export function Title({ children, subtitle }: { children: ReactNode; subtitle?: string }) {
   return (
-    <T size={28} weight="800" style={{ letterSpacing: -0.5 }} accessibilityRole="header">
-      {children}
-    </T>
+    <View style={{ gap: 2, paddingTop: space.sm }}>
+      <T size={34} weight="800" style={{ letterSpacing: -1, lineHeight: 40 }} accessibilityRole="header">
+        {children}
+      </T>
+      {subtitle ? <T tone="muted">{subtitle}</T> : null}
+    </View>
+  );
+}
+
+/** Section heading inside a screen ("Şimdi tekrar et", "Bu hafta" ...). */
+export function Heading({ children, right }: { children: ReactNode; right?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: space.sm }}>
+      <T size={20} weight="700" style={{ letterSpacing: -0.4 }} accessibilityRole="header">
+        {children}
+      </T>
+      {right}
+    </View>
   );
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const c = useColors();
+  const shadow = useShadow();
   return (
     <View
       style={[
-        { backgroundColor: c.card, borderRadius: radius.xl, borderWidth: 1, borderColor: c.border, padding: space.lg, gap: space.md },
+        { backgroundColor: c.card, borderRadius: radius.xl, borderCurve: "continuous", padding: space.lg, gap: space.md },
+        shadow,
         style,
       ]}
     >
@@ -123,10 +140,10 @@ export function Button({
 }) {
   const c = useColors();
   const palette = {
-    primary: { bg: c.primary, fg: c.primaryForeground, border: c.primary },
-    outline: { bg: "transparent", fg: c.foreground, border: c.border },
+    primary: { bg: c.ink, fg: c.inkForeground, border: c.ink },
+    outline: { bg: c.muted, fg: c.foreground, border: c.muted },
     ghost: { bg: "transparent", fg: c.primary, border: "transparent" },
-    danger: { bg: "transparent", fg: c.destructive, border: c.destructive },
+    danger: { bg: "transparent", fg: c.destructive, border: "transparent" },
     marker: { bg: c.marker, fg: c.markerForeground, border: c.marker },
   }[variant];
   const off = disabled || loading;
@@ -143,7 +160,7 @@ export function Button({
       {...rest}
     >
       {loading ? <ActivityIndicator color={palette.fg} /> : icon}
-      <Text style={{ color: palette.fg, fontSize: 16, fontWeight: "700" }}>{title}</Text>
+      <Text style={{ color: palette.fg, fontSize: 16, fontWeight: "600" }}>{title}</Text>
     </Pressable>
   );
 }
@@ -161,8 +178,9 @@ export function Input(props: TextInputProps) {
           backgroundColor: c.card,
           color: c.foreground,
           borderRadius: radius.md,
-          paddingHorizontal: space.md,
-          paddingVertical: 12,
+          borderCurve: "continuous",
+          paddingHorizontal: space.lg,
+          paddingVertical: 14,
           fontSize: 16,
         },
         props.style,
@@ -181,11 +199,11 @@ export function Label({ children }: { children: ReactNode }) {
 
 export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "marker" | "primary" | "success" }) {
   const c = useColors();
-  const bg = { muted: c.muted, marker: c.marker, primary: c.primary, success: c.success }[tone];
-  const fg = { muted: c.mutedForeground, marker: c.markerForeground, primary: c.primaryForeground, success: "#fff" }[tone];
+  const bg = { muted: c.muted, marker: c.marker, primary: c.primarySoft, success: c.successSoft }[tone];
+  const fg = { muted: c.mutedForeground, marker: c.markerForeground, primary: c.primary, success: c.success }[tone];
   return (
-    <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, alignSelf: "flex-start" }}>
-      <Text style={{ color: fg, fontSize: 12, fontWeight: "700" }}>{children}</Text>
+    <View style={{ backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, alignSelf: "flex-start" }}>
+      <Text style={{ color: fg, fontSize: 12, fontWeight: "600" }}>{children}</Text>
     </View>
   );
 }
@@ -197,9 +215,9 @@ export function ProgressBar({ value }: { value: number }) {
     <View
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}
-      style={{ height: 6, borderRadius: 3, backgroundColor: c.muted, overflow: "hidden" }}
+      style={{ height: 8, borderRadius: 4, backgroundColor: c.muted, overflow: "hidden" }}
     >
-      <View style={{ width: `${pct}%`, height: "100%", backgroundColor: c.primary, borderRadius: 3 }} />
+      <View style={{ width: `${pct}%`, height: "100%", backgroundColor: c.primary, borderRadius: 4 }} />
     </View>
   );
 }
@@ -229,11 +247,13 @@ export function Row({
   title,
   subtitle,
   right,
+  left,
   onPress,
 }: {
   title: string;
   subtitle?: string;
   right?: ReactNode;
+  left?: ReactNode;
   onPress?: () => void;
 }) {
   const c = useColors();
@@ -246,6 +266,7 @@ export function Row({
         pressed && onPress ? { backgroundColor: c.muted } : null,
       ]}
     >
+      {left}
       <View style={{ flex: 1, gap: 2 }}>
         <T weight="600">{title}</T>
         {subtitle ? (
@@ -275,8 +296,14 @@ export function Segments<T extends string>({
   onChange: (v: T) => void;
 }) {
   const c = useColors();
+  const shadow = useShadow();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ flexGrow: 0 }}
+      contentContainerStyle={{ backgroundColor: c.muted, borderRadius: radius.pill, padding: 4, gap: 2 }}
+    >
       {options.map((o) => {
         const active = o === value;
         return (
@@ -285,14 +312,14 @@ export function Segments<T extends string>({
             onPress={() => onChange(o)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            style={{
-              paddingHorizontal: 16,
-              paddingVertical: 8,
-              borderRadius: 999,
-              backgroundColor: active ? c.ink : c.muted,
-            }}
+            style={[
+              { paddingHorizontal: 18, paddingVertical: 8, borderRadius: radius.pill },
+              active && { backgroundColor: c.card, ...shadow },
+            ]}
           >
-            <Text style={{ color: active ? c.inkForeground : c.foreground, fontWeight: "700" }}>{o}</Text>
+            <Text style={{ color: active ? c.foreground : c.mutedForeground, fontWeight: active ? "700" : "500" }}>
+              {o}
+            </Text>
           </Pressable>
         );
       })}
@@ -304,8 +331,8 @@ const styles = StyleSheet.create({
   content: { gap: space.lg },
   padded: { padding: space.lg },
   button: {
-    minHeight: 48,
-    borderRadius: radius.md,
+    minHeight: 52,
+    borderRadius: radius.pill,
     borderWidth: 1,
     paddingHorizontal: space.lg,
     flexDirection: "row",
