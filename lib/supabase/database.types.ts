@@ -442,6 +442,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_deck: { Args: { p_id: number }; Returns: undefined }
+      admin_delete_word: { Args: { p_id: number }; Returns: undefined }
+      admin_save_deck: {
+        Args: { p_id: number | null; p_level: string; p_title: string }
+        Returns: number
+      }
+      admin_save_word: {
+        Args: { p_deck_id: number; p_id: number | null; p_word: Json }
+        Returns: number
+      }
+      is_admin: { Args: never; Returns: boolean }
       complete_deck_session: {
         Args: { p_deck_id: number; p_known: number[] }
         Returns: Json

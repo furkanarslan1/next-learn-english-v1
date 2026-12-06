@@ -8,12 +8,13 @@ import { join } from "node:path";
 
 const ROOT = join(__dirname, "..");
 
-export async function createDb() {
+/** Loads every migration, or only those before `until` (e.g. "20261108002000"). */
+export async function createDb(until?: string) {
   const db = new PGlite();
   await db.exec(`
     create role anon; create role authenticated; create role service_role;
     create schema auth;
-    create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}', email text);
+    create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}', email text, email_confirmed_at timestamptz default now());
     create function auth.uid() returns uuid language sql stable
       as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     -- Supabase's defaults: the API roles get table access, RLS and grants narrow it.
@@ -22,11 +23,19 @@ export async function createDb() {
     alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;`);
   for (const file of readdirSync(join(ROOT, "migrations")).sort()) {
+    if (until && file >= until) break;
     // The phrasal verb decks (1200) use words from the seed.
     if (file.startsWith("20261108001200")) await db.exec(readFileSync(join(ROOT, "seed.sql"), "utf8"));
     await db.exec(`begin; ${readFileSync(join(ROOT, "migrations", file), "utf8")} commit;`);
   }
   return db;
+}
+
+/** Runs one migration file (by version prefix) on an existing test database. */
+export async function migrate(db: Db, version: string) {
+  const file = readdirSync(join(ROOT, "migrations")).find((f) => f.startsWith(version));
+  if (!file) throw new Error(`no migration ${version}`);
+  await db.exec(`begin; ${readFileSync(join(ROOT, "migrations", file), "utf8")} commit;`);
 }
 
 export type Db = Awaited<ReturnType<typeof createDb>>;

@@ -2,15 +2,18 @@
 // changes when the seed changes, so it is cached on the server instead of being read
 // from Supabase on every page view.
 //
-// A content change shows up within about an hour (cacheLife "hours"), or right
-// away after a new deploy.
+// A content change shows up within about an hour (cacheLife "hours"), right away
+// after a new deploy, or right away after an admin edit (updateTag(CONTENT_TAG)).
 //
 // A failed query (or an empty catalog) throws instead of returning empty data, so
 // an outage or a missing migration is never cached as "no decks".
 
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { parseGrammarContent } from "@/lib/grammar";
 import { createPublicClient } from "@/lib/supabase/public";
+
+/** Tag of every cached content read; the admin panel expires it after a change. */
+export const CONTENT_TAG = "content";
 
 const MISSING_CONTENT =
   "No shared content visible to the anon role: run the seed and migration 20261108000900_cost_and_perf.sql.";
@@ -39,6 +42,7 @@ export type DeckWord = {
 export async function getDecks(): Promise<DeckSummary[]> {
   "use cache";
   cacheLife("hours");
+  cacheTag(CONTENT_TAG);
 
   const { data, error } = await createPublicClient()
     .from("decks")
@@ -63,6 +67,7 @@ export async function getDecks(): Promise<DeckSummary[]> {
 export async function getDeck(deckId: number): Promise<{ title: string; words: DeckWord[] } | null> {
   "use cache";
   cacheLife("hours");
+  cacheTag(CONTENT_TAG);
 
   const { data, error } = await createPublicClient()
     .from("decks")
@@ -86,6 +91,7 @@ export async function getDeck(deckId: number): Promise<{ title: string; words: D
 export async function getGrammarTopics() {
   "use cache";
   cacheLife("hours");
+  cacheTag(CONTENT_TAG);
 
   const { data, error } = await createPublicClient()
     .from("grammar_topics")
@@ -100,6 +106,7 @@ export async function getGrammarTopics() {
 export async function getGrammarTopic(slug: string) {
   "use cache";
   cacheLife("hours");
+  cacheTag(CONTENT_TAG);
 
   const { data, error } = await createPublicClient()
     .from("grammar_topics")

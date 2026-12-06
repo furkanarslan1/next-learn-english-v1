@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { FaFire } from "react-icons/fa6";
@@ -27,7 +28,7 @@ async function Profile() {
   await connection(); // session + time checks must run at request time
   const supabase = await createClient();
 
-  const [{ data: profile }, { data: decks }, { data: grammar }] =
+  const [{ data: profile }, { data: decks }, { data: grammar }, { data: isAdmin }] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -37,6 +38,7 @@ async function Profile() {
         .maybeSingle(),
       supabase.from("user_decks").select("known_word_ids"),
       supabase.from("user_grammar").select("success_count"),
+      supabase.rpc("is_admin"),
     ]);
 
   if (!profile?.username) redirect("/onboarding");
@@ -103,6 +105,11 @@ async function Profile() {
           <CardTitle>Hesap</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
+          {isAdmin && (
+            <Button variant="outline" className="w-full" nativeButton={false} render={<Link href="/admin" />}>
+              Admin paneli
+            </Button>
+          )}
           <form action={signout}>
             <Button type="submit" variant="outline" className="w-full">
               <FiLogOut /> Çıkış yap

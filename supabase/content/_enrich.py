@@ -16,3 +16,14 @@ def W(english, level_label, ipa, meanings, when, examples, notes=()):
 
 def N(title, text=None, items=()):
     return dict(title=title, text=text, items=list(items))
+
+
+def NW(english, turkish, level, pos, synonyms, level_label, ipa, meanings, when, examples, notes=()):
+    """A new word (words_*.py): the basic fields plus its rich card.
+
+    turkish: short meaning used by quizzes and duels · level: CEFR enum (A1..C2)
+    pos: part of speech · synonyms: list of English synonyms
+    Decks come from decks.py, not from here.
+    """
+    _, details = W(english, level_label, ipa, meanings, when, examples, notes)
+    return english, dict(turkish=turkish, level=level, pos=pos, synonyms=list(synonyms), details=details)
