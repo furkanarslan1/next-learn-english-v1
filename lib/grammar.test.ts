@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { gradeExercises, parseGrammarContent } from "./grammar";
+import {
+  buildGrammarTrueFalse,
+  buildSections,
+  fillBlank,
+  gradeExercises,
+  grammarMatchItems,
+  parseGrammarContent,
+} from "./grammar";
 
 describe("parseGrammarContent", () => {
   it("reads a complete content object", () => {
@@ -38,5 +45,69 @@ describe("gradeExercises", () => {
     expect(gradeExercises([ex(0), ex(1)], [0])).toBeNull();
     expect(gradeExercises([ex(0)], ["0"])).toBeNull();
     expect(gradeExercises([], [])).toBeNull();
+  });
+});
+
+describe("buildSections", () => {
+  const content = parseGrammarContent({
+    summary: "Alışkanlıklar.",
+    rules: [{ title: "Yapı", text: "özne + fiil" }],
+    signals: ["always"],
+    forms: [
+      { label: "Olumlu", formula: "S + V", examples: [{ en: "I work.", tr: "Çalışırım." }] },
+      { label: "Teklif", formula: "Shall I ...?", examples: [] },
+    ],
+    notes: ["Dikkat"],
+    exercises: [],
+  });
+
+  it("orders usage, forms, then notes", () => {
+    expect(buildSections(content).map((s) => s.title)).toEqual([
+      "Ne zaman kullanılır?",
+      "Olumlu cümle",
+      "Teklif",
+      "Dikkat!",
+    ]);
+  });
+
+  it("uses hand-written sections when the content has them", () => {
+    const custom = parseGrammarContent({ sections: [{ title: "Bölüm A" }], exercises: [] });
+    expect(buildSections(custom).map((s) => s.title)).toEqual(["Bölüm A"]);
+  });
+
+  it("skips empty parts", () => {
+    expect(buildSections(parseGrammarContent({}))).toEqual([]);
+  });
+});
+
+describe("buildGrammarTrueFalse", () => {
+  const exercises = [
+    { sentence: "She ___ coffee.", options: ["drink", "drinks"], answer: 1, explanation: "" },
+    { sentence: "They ___ here.", options: ["live", "lives"], answer: 0, explanation: "" },
+  ];
+
+  it("shows the right option exactly when the statement is true", () => {
+    for (let run = 0; run < 20; run++) {
+      for (const q of buildGrammarTrueFalse(exercises)) {
+        const ex = exercises[q.id];
+        expect(q.correctTurkish).toBe(fillBlank(ex.sentence, ex.options[ex.answer]));
+        expect(q.isTrue).toBe(q.english === q.correctTurkish);
+      }
+    }
+  });
+});
+
+describe("grammarMatchItems", () => {
+  it("pairs each example with its translation, without duplicates", () => {
+    const c = parseGrammarContent({
+      forms: [
+        { label: "A", formula: "", examples: [{ en: "I go.", tr: "Giderim." }, { en: "I go.", tr: "Giderim." }] },
+        { label: "B", formula: "", examples: [{ en: "You go.", tr: "Gidersin." }] },
+      ],
+    });
+    expect(grammarMatchItems(c).map((w) => [w.english, w.turkish])).toEqual([
+      ["I go.", "Giderim."],
+      ["You go.", "Gidersin."],
+    ]);
   });
 });

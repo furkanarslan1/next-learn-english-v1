@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { fetchWithTimeout, isUnreachable } from "./fetch";
 
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/offline"];
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/offline", "/privacy", "/terms"];
 
 // Auth retries failed requests with backoff, which took ~25 s when Supabase was
 // unreachable. Every page waits on this check, so cap it.

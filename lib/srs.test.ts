@@ -1,73 +1,56 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatWait,
-  msUntil,
-  REVIEW_INTERVALS_HOURS,
-  scheduleNext,
-  scheduleRetry,
-} from "./srs";
+import { formatWait, groupSchedule, msUntil, REVIEW_STEPS, stepAfter } from "./srs";
 
 const HOUR = 60 * 60 * 1000;
-const now = new Date("2026-01-01T00:00:00.000Z");
-const waitHours = (iso: string) => (Date.parse(iso) - now.getTime()) / HOUR;
 
-describe("scheduleNext", () => {
-  it("moves up one stage and waits the interval of the stage that was just completed", () => {
-    REVIEW_INTERVALS_HOURS.slice(0, -1).forEach((hours, stage) => {
-      const next = scheduleNext(stage, now);
-      expect(next.stage).toBe(stage + 1);
-      expect(waitHours(next.next_review_at)).toBe(hours);
-    });
+describe("REVIEW_STEPS", () => {
+  it("matches srs_wait() in the database: 4h, 1d, 3d, 1w, 2w, 1mo, 2mo", () => {
+    expect(REVIEW_STEPS.map((s) => s.hours)).toEqual([4, 24, 72, 168, 336, 720, 1440]);
   });
 
-  it("stays on the last stage and keeps the longest wait", () => {
-    const last = REVIEW_INTERVALS_HOURS.length - 1;
-    const next = scheduleNext(last, now);
-    expect(next.stage).toBe(last);
-    expect(waitHours(next.next_review_at)).toBe(REVIEW_INTERVALS_HOURS[last]);
-  });
-
-  it("never goes past the schedule for out-of-range stages", () => {
-    expect(scheduleNext(999, now).stage).toBe(REVIEW_INTERVALS_HOURS.length - 1);
-  });
-
-  it("starts with a 3 hour wait", () => {
-    expect(REVIEW_INTERVALS_HOURS[0]).toBe(3);
-  });
-});
-
-describe("scheduleRetry", () => {
-  it("goes one stage back and comes back in 3 hours", () => {
-    const next = scheduleRetry(3, now);
-    expect(next.stage).toBe(2);
-    expect(waitHours(next.next_review_at)).toBe(3);
-  });
-
-  it("does not go below stage 0", () => {
-    expect(scheduleRetry(0, now).stage).toBe(0);
+  it("stepAfter clamps the stage", () => {
+    expect(stepAfter(-1).hours).toBe(4);
+    expect(stepAfter(3).label).toBe("1 hafta");
+    expect(stepAfter(99).hours).toBe(1440);
   });
 });
 
 describe("formatWait", () => {
-  it("says now for zero or negative waits", () => {
+  it("formats hours and days", () => {
     expect(formatWait(0)).toBe("şimdi");
-    expect(formatWait(-5000)).toBe("şimdi");
-  });
-
-  it("uses hours below a day and rounds up", () => {
-    expect(formatWait(3 * HOUR)).toBe("3 saat sonra");
-    expect(formatWait(HOUR / 2)).toBe("1 saat sonra");
-  });
-
-  it("uses days from 24 hours up", () => {
-    expect(formatWait(24 * HOUR)).toBe("1 gün sonra");
-    expect(formatWait(49 * HOUR)).toBe("3 gün sonra");
+    expect(formatWait(-5)).toBe("şimdi");
+    expect(formatWait(2.5 * HOUR)).toBe("3 saat sonra");
+    expect(formatWait(30 * HOUR)).toBe("2 gün sonra");
   });
 });
 
 describe("msUntil", () => {
-  it("is negative for the past and positive for the future", () => {
-    expect(msUntil(new Date(Date.now() - 60_000).toISOString())).toBeLessThan(0);
-    expect(msUntil(new Date(Date.now() + 60_000).toISOString())).toBeGreaterThan(0);
+  it("is negative in the past", () => {
+    const now = Date.parse("2026-01-01T12:00:00Z");
+    expect(msUntil("2026-01-01T11:00:00Z", now)).toBe(-HOUR);
+    expect(msUntil("2026-01-01T13:00:00Z", now)).toBe(HOUR);
+  });
+});
+
+describe("groupSchedule", () => {
+  // 10:00 in Turkey (UTC+3).
+  const now = Date.parse("2026-03-10T07:00:00Z");
+  const item = (id: number, iso: string) => ({ kind: "deck" as const, id, title: `d${id}`, next_review_at: iso });
+
+  it("sorts items into due, later today, this week and later", () => {
+    const g = groupSchedule(
+      [
+        item(5, "2026-04-20T07:00:00Z"), // a month away
+        item(1, "2026-03-10T06:00:00Z"), // an hour ago
+        item(3, "2026-03-11T07:00:00Z"), // tomorrow
+        item(2, "2026-03-10T19:00:00Z"), // 22:00 Turkey time, still today
+        item(4, "2026-03-10T21:30:00Z"), // 00:30 Turkey time: tomorrow
+      ],
+      now,
+    );
+    expect(g.due.map((i) => i.id)).toEqual([1]);
+    expect(g.today.map((i) => i.id)).toEqual([2]);
+    expect(g.week.map((i) => i.id)).toEqual([4, 3]);
+    expect(g.later.map((i) => i.id)).toEqual([5]);
   });
 });

@@ -1,0 +1,64 @@
+import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+import { SessionProvider, useSession } from "@/lib/session";
+import { useColors } from "@/lib/theme";
+
+void SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  return (
+    <SessionProvider>
+      <RootStack />
+    </SessionProvider>
+  );
+}
+
+function RootStack() {
+  const { ready, session, profile } = useSession();
+  const c = useColors();
+
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+
+  const signedIn = !!session;
+  // Unknown (offline) counts as "has a nickname": better than a wrong onboarding.
+  const named = profile === undefined || !!profile?.username;
+
+  return (
+    <>
+      <StatusBar style="auto" />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: c.background },
+          headerTintColor: c.primary,
+          headerTitleStyle: { color: c.foreground },
+          headerShadowVisible: false,
+          headerBackTitle: "Geri",
+          contentStyle: { backgroundColor: c.background },
+        }}
+      >
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        </Stack.Protected>
+
+        <Stack.Protected guard={signedIn && !named}>
+          <Stack.Screen name="onboarding" options={{ title: "Nickname seç", headerBackVisible: false }} />
+        </Stack.Protected>
+
+        <Stack.Protected guard={signedIn && named}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="deck/[id]" options={{ title: "" }} />
+          <Stack.Screen name="quiz" options={{ title: "Pratik" }} />
+          <Stack.Screen name="topic/[slug]" options={{ title: "" }} />
+          <Stack.Screen name="topic-test/[slug]" options={{ title: "Test" }} />
+          <Stack.Screen name="duel/[id]" options={{ title: "Düello" }} />
+        </Stack.Protected>
+      </Stack>
+    </>
+  );
+}

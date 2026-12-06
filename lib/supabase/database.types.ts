@@ -265,21 +265,24 @@ export type Database = {
       }
       user_grammar: {
         Row: {
-          next_review_at: string
+          next_review_at: string | null
+          sections_done: number
           stage: number
           success_count: number
           topic_id: number
           user_id: string
         }
         Insert: {
-          next_review_at?: string
+          next_review_at?: string | null
+          sections_done?: number
           stage?: number
           success_count?: number
           topic_id: number
           user_id: string
         }
         Update: {
-          next_review_at?: string
+          next_review_at?: string | null
+          sections_done?: number
           stage?: number
           success_count?: number
           topic_id?: number
@@ -346,6 +349,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      complete_deck_session: {
+        Args: { p_deck_id: number; p_known: number[] }
+        Returns: Json
+      }
+      complete_grammar_section: {
+        Args: { p_section: number; p_topic_id: number }
+        Returns: undefined
+      }
+      complete_grammar_test: {
+        Args: { p_answers: number[]; p_topic_id: number }
+        Returns: Json
+      }
       create_duel: {
         Args: { p_opponent_nickname: string }
         Returns: string
@@ -368,6 +383,8 @@ export type Database = {
           their_time_ms: number
         }[]
       }
+      srs_wait: { Args: { p_stage: number }; Returns: unknown }
+      start_deck: { Args: { p_deck_id: number }; Returns: undefined }
       start_duel: { Args: { p_duel_id: string }; Returns: Json }
       submit_duel: {
         Args: { p_answers: number[]; p_duel_id: string }
