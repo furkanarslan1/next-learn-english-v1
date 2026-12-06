@@ -100,7 +100,9 @@ export type Database = {
           creator_score: number | null
           creator_started_at: string | null
           creator_time_ms: number | null
+          ghost_id: string | null
           id: string
+          kind: string
           opponent_finished_at: string | null
           opponent_id: string | null
           opponent_score: number | null
@@ -116,7 +118,9 @@ export type Database = {
           creator_score?: number | null
           creator_started_at?: string | null
           creator_time_ms?: number | null
+          ghost_id?: string | null
           id?: string
+          kind?: string
           opponent_finished_at?: string | null
           opponent_id?: string | null
           opponent_score?: number | null
@@ -132,7 +136,9 @@ export type Database = {
           creator_score?: number | null
           creator_started_at?: string | null
           creator_time_ms?: number | null
+          ghost_id?: string | null
           id?: string
+          kind?: string
           opponent_finished_at?: string | null
           opponent_id?: string | null
           opponent_score?: number | null
@@ -248,6 +254,9 @@ export type Database = {
           learned_word_ids: number[]
           plan: string
           plan_expires_at: string | null
+          replay_draws: number
+          replay_losses: number
+          replay_wins: number
           level: Database["public"]["Enums"]["cefr_level"]
           streak_best: number
           streak_count: number
@@ -265,6 +274,9 @@ export type Database = {
           learned_word_ids?: number[]
           plan?: string
           plan_expires_at?: string | null
+          replay_draws?: number
+          replay_losses?: number
+          replay_wins?: number
           level?: Database["public"]["Enums"]["cefr_level"]
           streak_best?: number
           streak_count?: number
@@ -282,6 +294,9 @@ export type Database = {
           learned_word_ids?: number[]
           plan?: string
           plan_expires_at?: string | null
+          replay_draws?: number
+          replay_losses?: number
+          replay_wins?: number
           level?: Database["public"]["Enums"]["cefr_level"]
           streak_best?: number
           streak_count?: number
@@ -436,6 +451,7 @@ export type Database = {
         Args: { p_answers: number[]; p_topic_id: number }
         Returns: Json
       }
+      cancel_random_duel: { Args: never; Returns: string | null }
       create_duel: {
         Args: { p_opponent_nickname: string }
         Returns: string
@@ -443,11 +459,13 @@ export type Database = {
       delete_my_account: { Args: never; Returns: undefined }
       learn_deck: { Args: { p_deck_id: number }; Returns: undefined }
       leave_deck: { Args: { p_deck_id: number }; Returns: undefined }
+      find_random_duel: { Args: never; Returns: Json }
       my_duels: {
         Args: { p_duel_id?: string }
         Returns: {
           created_at: string
           id: string
+          kind: string
           my_finished: boolean
           my_score: number
           my_time_ms: number
@@ -459,6 +477,7 @@ export type Database = {
           their_time_ms: number
         }[]
       }
+      replay_duel: { Args: never; Returns: string }
       srs_wait: { Args: { p_stage: number }; Returns: unknown }
       start_deck: { Args: { p_deck_id: number }; Returns: undefined }
       start_duel: { Args: { p_duel_id: string }; Returns: Json }

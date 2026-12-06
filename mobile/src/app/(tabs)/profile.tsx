@@ -90,6 +90,10 @@ export default function Profile() {
       label: "Düello (G/B/M)",
       value: `${profile?.duel_wins ?? 0} / ${profile?.duel_draws ?? 0} / ${profile?.duel_losses ?? 0}`,
     },
+    {
+      label: "Kayıtlı oyunlar (G/B/M)",
+      value: `${profile?.replay_wins ?? 0} / ${profile?.replay_draws ?? 0} / ${profile?.replay_losses ?? 0}`,
+    },
   ];
 
   return (

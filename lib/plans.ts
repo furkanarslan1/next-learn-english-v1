@@ -13,7 +13,7 @@ export const DECK_LIMIT: Record<Plan, number | null> = { free: 1, pro: 5, gold: 
 /** Practice games per day on the free plan (counted on the phone; practice saves nothing). */
 export const FREE_PRACTICE_PER_DAY = 3;
 
-/** Open duels the free plan may have at once (created by them). */
+/** Open friend duels the free plan may have at once (random duels are free). */
 export const FREE_OPEN_DUELS = 1;
 
 /** Grammar levels the free plan can study. */
@@ -26,8 +26,8 @@ export const PLAN_PRICE: Record<Exclude<Plan, "free">, { monthly: string; yearly
 };
 
 export const PLAN_FEATURES: Record<Plan, string[]> = {
-  free: ["Aynı anda 1 deste", `Günde ${FREE_PRACTICE_PER_DAY} pratik oyunu`, "A1–A2 gramer konuları", "1 açık düello"],
-  pro: ["Aynı anda 5 deste", "Sınırsız pratik oyunu", "Tüm gramer konuları", "Zorlandıklarım", "Sınırsız düello"],
+  free: ["Aynı anda 1 deste", `Günde ${FREE_PRACTICE_PER_DAY} pratik oyunu`, "A1–A2 gramer konuları", "1 açık arkadaş düellosu", "Rastgele rakiple düello"],
+  pro: ["Aynı anda 5 deste", "Sınırsız pratik oyunu", "Tüm gramer konuları", "Zorlandıklarım", "Sınırsız arkadaş düellosu"],
   gold: ["Sınırsız deste", "Pro'daki her şey", "Gelecek yeni özellikler önce Gold'a"],
 };
 

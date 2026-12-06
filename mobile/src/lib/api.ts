@@ -14,6 +14,10 @@ export type Profile = {
   duel_wins: number;
   duel_losses: number;
   duel_draws: number;
+  /** Duels against recorded games: practice, kept apart from the duel record. */
+  replay_wins: number;
+  replay_losses: number;
+  replay_draws: number;
   plan: string;
   plan_expires_at: string | null;
 };
@@ -40,7 +44,8 @@ export type UserTopic = {
 const MESSAGES: Record<string, string> = {
   max_active_decks: "Paketindeki aktif deste sınırına ulaştın. Önce birini bitir ya da paketini yükselt.",
   plan_required: "Bu konu Pro ve Gold paketlerde açık.",
-  plan_required_duel: "Ücretsiz pakette aynı anda 1 düello açabilirsin. Sınırsız düello için Pro'ya geç.",
+  plan_required_duel:
+    "Ücretsiz pakette aynı anda 1 arkadaş düellosu açabilirsin. Rastgele rakip her zaman açık; sınırsız arkadaş düellosu için Pro'ya geç.",
   deck_learned: "Bu desteyi zaten öğrendin.",
   deck_not_active: "Bu deste aktif değil.",
   invalid_answers: "Cevaplar okunamadı. Testi baştan çöz.",
@@ -51,6 +56,8 @@ const MESSAGES: Record<string, string> = {
     "Son bir saatte çok fazla düello açtın. Biraz sonra tekrar dene.",
   duel_expired: "Bu düellonun süresi doldu.",
   duel_cancelled: "Rakip hesabını sildiği için bu düello iptal oldu.",
+  no_opponent_found: "Şu an eşleşecek rakip ya da kayıtlı oyun yok. Biraz sonra tekrar dene ya da arkadaşına meydan oku.",
+  nickname_required: "Düello için önce bir nickname seçmelisin.",
   already_submitted: "Bu düelloyu zaten oynadın.",
   not_started: "Önce düelloyu başlatmalısın.",
 };
@@ -88,7 +95,7 @@ async function loadProfile(): Promise<Profile | null> {
   const { data, error } = await supabase
     .from("profiles")
     .select(
-      "username, streak_count, streak_best, streak_last_date, learned_deck_ids, learned_word_ids, duel_wins, duel_losses, duel_draws, plan, plan_expires_at",
+      "username, streak_count, streak_best, streak_last_date, learned_deck_ids, learned_word_ids, duel_wins, duel_losses, duel_draws, replay_wins, replay_losses, replay_draws, plan, plan_expires_at",
     )
     .maybeSingle();
   if (error) fail(error);
@@ -221,6 +228,8 @@ export async function completeGrammarTest(
 export type DuelRow = {
   id: string;
   created_at: string;
+  /** friend: by nickname · random: matched live · replay: a recorded game. */
+  kind: "friend" | "random" | "replay";
   status: string;
   opponent_nickname: string;
   question_count: number;
@@ -249,6 +258,28 @@ export async function createDuel(nickname: string): Promise<string> {
   const { data, error } = await supabase.rpc("create_duel", {
     p_opponent_nickname: nickname,
   });
+  if (error || !data) fail(error);
+  invalidate("user:");
+  return data;
+}
+
+/** One matchmaking poll: matched with someone searching, or still waiting. */
+export async function findRandomDuel(): Promise<{ status: "waiting" | "matched"; duel_id?: string }> {
+  const { data, error } = await supabase.rpc("find_random_duel");
+  if (error || !data) fail(error);
+  return data as { status: "waiting" | "matched"; duel_id?: string };
+}
+
+/** Stops searching; returns a duel if someone matched in the meantime. */
+export async function cancelRandomDuel(): Promise<string | null> {
+  const { data, error } = await supabase.rpc("cancel_random_duel");
+  if (error) fail(error);
+  return data;
+}
+
+/** Nobody found: a real player's recorded game (or a last-moment live match). */
+export async function replayDuel(): Promise<string> {
+  const { data, error } = await supabase.rpc("replay_duel");
   if (error || !data) fail(error);
   invalidate("user:");
   return data;
