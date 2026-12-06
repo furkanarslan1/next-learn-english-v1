@@ -17,6 +17,8 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Link href="/admin" className="hover:underline">Kelimeler</Link>
           <Link href="/admin/words/new" className="hover:underline">Yeni kelime</Link>
           <Link href="/admin/decks" className="hover:underline">Desteler</Link>
+          <Link href="/admin/users" className="hover:underline">Kullanıcılar</Link>
+          <Link href="/admin/messages" className="hover:underline">Mesajlar</Link>
         </nav>
         <Link href="/profile" className="ml-auto text-sm text-muted-foreground hover:underline">Uygulamaya dön</Link>
       </header>

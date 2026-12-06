@@ -16,10 +16,11 @@ import { login, signup, type AuthState } from "./actions";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const isLogin = mode === "login";
-  const [state, action, pending] = useActionState<AuthState, FormData>(
-    isLogin ? login : signup,
-    undefined,
-  );
+  const [state, action, pending] = useActionState<AuthState, FormData>((prev, formData) => {
+    // Back to the page that sent the user to the login (e.g. /admin).
+    if (isLogin) formData.set("next", new URLSearchParams(window.location.search).get("next") ?? "");
+    return (isLogin ? login : signup)(prev, formData);
+  }, undefined);
 
   return (
     <Card className="w-full max-w-sm">

@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminError, parseWordForm, type WordFormValues } from "@/lib/admin-card";
 import { CONTENT_TAG } from "@/lib/content";
@@ -79,4 +79,35 @@ export async function deleteDeck(id: number): Promise<AdminState> {
   if (error) return adminError(error.message);
   updateTag(CONTENT_TAG);
   return { message: "Deste silindi." };
+}
+
+/** Gives a user a plan (free hands it back to the store). Empty date = no end. */
+export async function setPlan(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  const until = String(formData.get("until") ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_plan", {
+    p_user: String(formData.get("user") ?? ""),
+    p_plan: String(formData.get("plan") ?? ""),
+    // End of that day in Turkey.
+    p_until: until ? `${until}T23:59:59+03:00` : null,
+  });
+  if (error) return adminError(error.message);
+  revalidatePath("/admin/users");
+  return { message: "Paket güncellendi." };
+}
+
+export async function resolveMessage(id: number, resolved: boolean): Promise<AdminState> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_resolve_message", { p_id: id, p_resolved: resolved });
+  if (error) return adminError(error.message);
+  revalidatePath("/admin/messages");
+  return { message: resolved ? "Çözüldü olarak işaretlendi." : "Tekrar açıldı." };
+}
+
+export async function deleteMessage(id: number): Promise<AdminState> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_delete_message", { p_id: id });
+  if (error) return adminError(error.message);
+  revalidatePath("/admin/messages");
+  return { message: "Silindi." };
 }

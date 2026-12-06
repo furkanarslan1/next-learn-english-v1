@@ -63,6 +63,10 @@ const MESSAGES: Record<string, string> = {
   nickname_hidden: "Nickname'in gizli. Rastgele rakiple oynamak için Profil'den görünür yap.",
   already_submitted: "Bu düelloyu zaten oynadın.",
   not_started: "Önce düelloyu başlatmalısın.",
+  message_too_short: "Mesajın çok kısa; biraz daha anlatır mısın?",
+  message_too_long: "Mesaj en fazla 2000 karakter olabilir.",
+  too_many_messages: "Bugün çok mesaj gönderdin. Yarın tekrar yazabilirsin; mesajların bize ulaştı.",
+  bad_topic: "Bir konu seç.",
 };
 
 export class ApiError extends Error {
@@ -138,6 +142,15 @@ export async function setNickname(nickname: string) {
     .eq("id", id);
   if (error) fail(error);
   invalidate("user:");
+}
+
+export const SUPPORT_TOPICS = ["soru", "hata", "öneri", "ödeme", "diğer"] as const;
+export type SupportTopic = (typeof SUPPORT_TOPICS)[number];
+
+/** "Bize yaz": the message goes to the admin panel. */
+export async function sendSupportMessage(topic: SupportTopic, message: string, appInfo: string) {
+  const { error } = await supabase.rpc("send_support_message", { p_topic: topic, p_message: message, p_app_info: appInfo });
+  if (error) fail(error);
 }
 
 export async function setNicknameVisible(visible: boolean) {

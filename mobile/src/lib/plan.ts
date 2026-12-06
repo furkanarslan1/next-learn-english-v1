@@ -33,23 +33,22 @@ export function countPractice() {
 
 const PLAN_CODES = new Set(["max_active_decks", "plan_required", "plan_required_duel"]);
 
-/** Shows an error; plan limits get a button to the plans screen. */
-export function alertError(title: string, e: unknown) {
-  const message = e instanceof Error ? e.message : "";
-  if (e instanceof ApiError && PLAN_CODES.has(e.code)) {
-    Alert.alert(title, message, [
-      { text: "Vazgeç", style: "cancel" },
-      { text: "Paketleri gör", onPress: () => router.push("/plans") },
-    ]);
-  } else {
-    Alert.alert(title, message);
-  }
+/**
+ * Opens the plans screen with the reason on top. Straight navigation, not a
+ * button inside an Alert: navigating from an Alert callback can be lost on Android.
+ */
+export function showPlans(reason?: string) {
+  router.push(reason ? { pathname: "/plans", params: { reason } } : "/plans");
 }
 
-/** For a locked feature: explains why and offers the plans screen. */
+/** Shows an error; a plan limit opens the plans screen instead. */
+export function alertError(title: string, e: unknown) {
+  const message = e instanceof Error ? e.message : "";
+  if (e instanceof ApiError && PLAN_CODES.has(e.code)) showPlans(message);
+  else Alert.alert(title, message);
+}
+
+/** For a locked feature: opens the plans screen with the reason. */
 export function askUpgrade(message: string) {
-  Alert.alert("Pro özelliği", message, [
-    { text: "Vazgeç", style: "cancel" },
-    { text: "Paketleri gör", onPress: () => router.push("/plans") },
-  ]);
+  showPlans(message);
 }

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { View } from "react-native";
-import { Button, Input, Label, Screen, T } from "@/components/ui";
+import { AuthShell } from "@/components/auth-shell";
+import { Button, Input, T } from "@/components/ui";
 import { NICKNAME_PATTERN, setNickname } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { space } from "@/lib/theme";
+import { setTourPending } from "@/lib/tour";
 
 export default function Onboarding() {
   const { refreshProfile } = useSession();
@@ -21,7 +21,8 @@ export default function Onboarding() {
     setError(null);
     try {
       await setNickname(value);
-      await refreshProfile(); // the root layout then opens the app
+      setTourPending(true); // a new player: the welcome tour comes next
+      await refreshProfile(); // the root layout then opens the tour
     } catch (e) {
       setError(e instanceof Error ? e.message : "Kaydedilemedi.");
     } finally {
@@ -30,29 +31,31 @@ export default function Onboarding() {
   };
 
   return (
-    <Screen>
-      <T tone="muted">Benzersiz bir nickname seç. Düellolarda bu isimle görüneceksin.</T>
-      <View style={{ gap: space.xs }}>
-        <Label>Nickname</Label>
-        <Input
-          value={nickname}
-          onChangeText={setValue}
-          autoCapitalize="none"
-          autoCorrect={false}
-          maxLength={20}
-          accessibilityLabel="Nickname"
-          onSubmitEditing={save}
-        />
-        <T size={13} tone="muted">
-          3-20 karakter: harf, rakam ve alt çizgi.
-        </T>
-      </View>
+    <AuthShell
+      eyebrow="Son bir adım"
+      title={"Sana ne\ndiyelim?"}
+      subtitle="Düellolarda ve arkadaşlarının listesinde bu isimle görüneceksin."
+    >
+      <Input
+        icon="user"
+        placeholder="nickname"
+        value={nickname}
+        onChangeText={setValue}
+        autoCapitalize="none"
+        autoCorrect={false}
+        maxLength={20}
+        accessibilityLabel="Nickname"
+        onSubmitEditing={save}
+      />
+      <T size={13} tone="muted">
+        3-20 karakter: harf, rakam ve alt çizgi. İstersen profilinden gizleyebilirsin.
+      </T>
       {error && (
         <T size={14} tone="destructive" accessibilityRole="alert">
           {error}
         </T>
       )}
-      <Button title="Devam et" loading={busy} disabled={!nickname} onPress={save} />
-    </Screen>
+      <Button variant="accent" title="Devam et" loading={busy} disabled={!nickname} onPress={save} />
+    </AuthShell>
   );
 }

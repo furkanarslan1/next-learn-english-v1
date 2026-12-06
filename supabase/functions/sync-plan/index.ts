@@ -3,6 +3,7 @@
 // purchase or restore, and when the phone's store info and the profile disagree.
 // No webhook needed (RevenueCat webhooks require a paid RevenueCat plan), and no
 // cron: the database treats a plan past plan_expires_at as free.
+// A plan given in the admin panel (plan_source = 'admin') is never lowered here.
 //
 // Secrets: REVENUECAT_SECRET_KEY (RevenueCat > API keys > secret key).
 // Deploy:  supabase functions deploy sync-plan
@@ -49,9 +50,21 @@ Deno.serve(async (req) => {
     }
   }
 
+  // A plan the admin gave stays while it is in force, unless the store has a higher one.
+  const { data: current } = await admin
+    .from("profiles")
+    .select("plan, plan_expires_at, plan_source")
+    .eq("id", user.id)
+    .maybeSingle();
+  const granted =
+    current?.plan_source === "admin" &&
+    (!current.plan_expires_at || Date.parse(current.plan_expires_at) > now) &&
+    (RANK[current.plan] ?? 0) >= RANK[plan];
+  if (granted) return json({ plan: current.plan, plan_expires_at: current.plan_expires_at, source: "admin" });
+
   const { error } = await admin
     .from("profiles")
-    .update({ plan, plan_expires_at: plan === "free" ? null : expires })
+    .update({ plan, plan_expires_at: plan === "free" ? null : expires, plan_source: "store" })
     .eq("id", user.id);
   if (error) return json({ error: "save_failed" }, 500);
 

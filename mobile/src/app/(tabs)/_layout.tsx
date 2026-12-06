@@ -5,7 +5,7 @@ import { useColors } from "@/lib/theme";
 export default function TabsLayout() {
   const c = useColors();
   return (
-    <NativeTabs tintColor={c.primary}>
+    <NativeTabs tintColor={c.primary} backgroundColor={c.background} indicatorColor={c.primarySoft}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Bugün</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="house.fill" md="home" />

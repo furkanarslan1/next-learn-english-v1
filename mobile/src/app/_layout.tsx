@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SessionProvider, useSession } from "@/lib/session";
 import { useColors } from "@/lib/theme";
+import { useTourPending } from "@/lib/tour";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -21,6 +22,7 @@ export default function RootLayout() {
 function RootStack() {
   const { ready, session, profile } = useSession();
   const c = useColors();
+  const tour = useTourPending();
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -50,10 +52,14 @@ function RootStack() {
         </Stack.Protected>
 
         <Stack.Protected guard={signedIn && !named}>
-          <Stack.Screen name="onboarding" options={{ title: "Nickname seç", headerBackVisible: false }} />
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         </Stack.Protected>
 
-        <Stack.Protected guard={signedIn && named}>
+        <Stack.Protected guard={signedIn && named && tour}>
+          <Stack.Screen name="tour" options={{ headerShown: false, animation: "fade" }} />
+        </Stack.Protected>
+
+        <Stack.Protected guard={signedIn && named && !tour}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="deck/[id]" options={{ title: "" }} />
           <Stack.Screen name="quiz" options={{ title: "Pratik" }} />
@@ -61,6 +67,8 @@ function RootStack() {
           <Stack.Screen name="topic/[slug]" options={{ title: "" }} />
           <Stack.Screen name="topic-test/[slug]" options={{ title: "Test" }} />
           <Stack.Screen name="duel/[id]" options={{ title: "Düello" }} />
+          <Stack.Screen name="password" options={{ title: "Şifreyi değiştir" }} />
+          <Stack.Screen name="support" options={{ title: "Bize yaz" }} />
         </Stack.Protected>
       </Stack>
     </>

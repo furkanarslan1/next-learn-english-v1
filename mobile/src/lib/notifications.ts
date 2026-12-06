@@ -104,3 +104,22 @@ async function replaceReminders(reminders: Reminder[]) {
   }
   scheduledPlan = key; // only once everything is scheduled
 }
+
+/**
+ * Sends one notification in 5 seconds, so the player can check that reminders
+ * reach this phone (permission, channel, battery settings). Returns false when
+ * permission is missing.
+ */
+export async function sendTestNotification() {
+  if (Platform.OS === "web") return false;
+  if (!(await ensurePermission(true))) return false;
+  await Notifications.scheduleNotificationAsync({
+    content: { title: "Bildirimler çalışıyor ✓", body: "Tekrar zamanı gelince sana böyle haber vereceğiz." },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+      seconds: 5,
+      ...(Platform.OS === "android" ? { channelId: CHANNEL } : {}),
+    },
+  });
+  return true;
+}
