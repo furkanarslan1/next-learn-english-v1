@@ -45,7 +45,7 @@ async function Topic({ params }: { params: Promise<{ slug: string }> }) {
       .maybeSingle(),
   ]);
   if (!topic) notFound();
-  const wait = review ? msUntil(review.next_review_at) : null;
+  const wait = review?.next_review_at ? msUntil(review.next_review_at) : null;
 
   const c = topic.content;
 
