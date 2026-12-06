@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
   normalizeAnswer,
+  shuffle,
   type FillQuestion,
   type TrueFalseQuestion,
 } from "@/lib/quiz";
@@ -72,7 +73,7 @@ export function Quiz(props: Props) {
               Yanlışları tekrar et ({wrong.length})
             </Button>
           )}
-          <Button variant="outline" onClick={() => restart(props.questions)}>
+          <Button variant="outline" onClick={() => restart(shuffle<FillQuestion | TrueFalseQuestion>(props.questions))}>
             Baştan başla
           </Button>
           <Button

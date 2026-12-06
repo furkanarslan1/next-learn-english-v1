@@ -77,6 +77,19 @@ export function Match({
     setMistakes(0);
   };
 
+  if (rounds.length === 0) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col gap-4">
+          <p>Eşleştirme için en az 2 kelime gerekiyor.</p>
+          <Button variant="ghost" nativeButton={false} render={<Link href={backHref} />}>
+            {backLabel}
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   if (finished) {
     return (
       <Card>

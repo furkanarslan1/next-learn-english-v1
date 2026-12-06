@@ -1,77 +1,66 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { MAX_ACTIVE_DECKS, msUntil, scheduleNext } from "@/lib/srs";
+import { getDeck } from "@/lib/content";
+import { msUntil, scheduleNext } from "@/lib/srs";
+import { requireUserId } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 
-async function requireUser() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  return { supabase, user };
-}
-
 export async function startDeck(deckId: number) {
-  const { supabase, user } = await requireUser();
+  const supabase = await createClient();
+  const userId = await requireUserId(supabase);
 
-  const [{ count }, { data: profile }] = await Promise.all([
-    supabase
-      .from("user_decks")
-      .select("*", { count: "exact", head: true })
-      .eq("user_id", user.id),
-    supabase.from("profiles").select("learned_deck_ids").single(),
-  ]);
+  const { data: profile } = await supabase.from("profiles").select("learned_deck_ids").single();
+  if (profile?.learned_deck_ids.includes(deckId)) redirect("/words");
 
-  const alreadyLearned = profile?.learned_deck_ids.includes(deckId);
-  if ((count ?? 0) >= MAX_ACTIVE_DECKS || alreadyLearned) {
-    redirect("/words");
-  }
-
-  await supabase
+  // The 3-active-decks limit is enforced by a trigger (enforce_max_active_decks),
+  // so there is no separate count query here: a 4th deck fails the insert.
+  const { error } = await supabase
     .from("user_decks")
     .upsert(
-      { user_id: user.id, deck_id: deckId },
+      { user_id: userId, deck_id: deckId },
       { onConflict: "user_id,deck_id", ignoreDuplicates: true },
     );
+  if (error) redirect("/words");
 
   redirect(`/words/${deckId}`);
 }
 
-/** Saves the result of one study session with a single update. */
+/** Saves the result of one study session. */
 export async function completeSession(deckId: number, markedKnown: number[]) {
-  const { supabase, user } = await requireUser();
-  await supabase.rpc("touch_streak");
+  const supabase = await createClient();
+  const userId = await requireUserId(supabase);
 
-  const [{ data: row }, { data: deckWords }] = await Promise.all([
+  const [{ data: row }, deck] = await Promise.all([
     supabase
       .from("user_decks")
-      .select("*")
-      .eq("user_id", user.id)
+      .select("stage, next_review_at, success_count, known_word_ids")
+      .eq("user_id", userId)
       .eq("deck_id", deckId)
       .maybeSingle(),
-    supabase.from("deck_words").select("word_id").eq("deck_id", deckId),
+    getDeck(deckId),
   ]);
-  if (!row || !deckWords) redirect("/words");
+  if (!row || !deck) redirect("/words");
 
-  const deckWordIds = deckWords.map((w) => w.word_id);
+  const deckWordIds = new Set(deck.words.map((w) => w.id));
   const known = [
-    ...new Set([
-      ...row.known_word_ids,
-      ...markedKnown.filter((id) => deckWordIds.includes(id)),
-    ]),
+    ...new Set([...row.known_word_ids, ...markedKnown.filter((id) => deckWordIds.has(id))]),
   ];
+  const knownSet = new Set(known);
+
+  // Only a real session on an active deck counts for the streak. It runs alongside
+  // the save instead of before it.
+  const streak = supabase.rpc("touch_streak");
 
   // Every word is known: the deck is learned.
-  if (deckWordIds.every((id) => known.includes(id))) {
-    await supabase.rpc("learn_deck", { p_deck_id: deckId });
+  if ([...deckWordIds].every((id) => knownSet.has(id))) {
+    await Promise.all([streak, supabase.rpc("learn_deck", { p_deck_id: deckId })]);
     redirect("/words");
   }
 
   // The schedule only advances when the review was actually due.
   const isDue = msUntil(row.next_review_at) <= 0;
-  await supabase
+  const update = supabase
     .from("user_decks")
     .update(
       isDue
@@ -82,14 +71,20 @@ export async function completeSession(deckId: number, markedKnown: number[]) {
           }
         : { known_word_ids: known },
     )
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .eq("deck_id", deckId);
+  // success_count goes up by one on every advance, so it works as a version number:
+  // when the same session is sent twice (double tap, two tabs), both requests read
+  // the same row, but only the first update still matches it. The second one
+  // changes nothing instead of advancing the schedule a second time.
+  await Promise.all([streak, isDue ? update.eq("success_count", row.success_count) : update]);
 
   redirect("/words");
 }
 
 export async function learnDeck(deckId: number) {
-  const { supabase } = await requireUser();
+  const supabase = await createClient();
+  await requireUserId(supabase);
   await supabase.rpc("learn_deck", { p_deck_id: deckId });
   redirect("/words");
 }

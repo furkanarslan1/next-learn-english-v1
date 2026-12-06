@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,6 +16,7 @@ import { deleteAccount } from "./actions";
 
 export function DeleteAccount() {
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   return (
     <Dialog>
@@ -28,12 +29,23 @@ export function DeleteAccount() {
             geri alınamaz.
           </DialogDescription>
         </DialogHeader>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>Vazgeç</DialogClose>
           <Button
             variant="destructive"
             disabled={pending}
-            onClick={() => startTransition(() => deleteAccount())}
+            onClick={() =>
+              startTransition(async () => {
+                setError(null);
+                const result = await deleteAccount();
+                if (result?.error) setError(result.error);
+              })
+            }
           >
             {pending ? "Siliniyor…" : "Evet, sil"}
           </Button>

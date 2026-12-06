@@ -31,7 +31,9 @@ async function ErrorMessage({
       ? "E-posta onayı başarısız oldu. Lütfen tekrar dene."
       : error === "reset_failed"
         ? "Şifre sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bir bağlantı iste."
-        : null;
+        : error === "unreachable"
+          ? "Sunucuya şu an ulaşılamıyor. İnternet bağlantını kontrol edip tekrar dene."
+          : null;
   if (!message) return null;
   return (
     <p role="alert" className="text-center text-sm text-destructive">

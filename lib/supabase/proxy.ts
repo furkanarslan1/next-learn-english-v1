@@ -1,7 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { fetchWithTimeout, isUnreachable } from "./fetch";
 
 const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/offline"];
+
+// Auth retries failed requests with backoff, which took ~25 s when Supabase was
+// unreachable. Every page waits on this check, so cap it.
+const AUTH_CHECK_TIMEOUT_MS = 5000;
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -10,6 +15,7 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      global: { fetch: fetchWithTimeout },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -29,10 +35,27 @@ export async function updateSession(request: NextRequest) {
 
   // Validates the JWT and refreshes the session cookie when needed.
   // Don't run any code between createServerClient and getClaims.
-  const { data } = await supabase.auth.getClaims();
-  const isLoggedIn = !!data?.claims;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const result = await Promise.race([
+    supabase.auth.getClaims(),
+    new Promise<"timeout">((resolve) => {
+      timer = setTimeout(() => resolve("timeout"), AUTH_CHECK_TIMEOUT_MS);
+    }),
+  ]).finally(() => clearTimeout(timer)); // don't leave a timer behind on every request
   const { pathname } = request.nextUrl;
-  const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
+  const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
+  // Supabase is down or unreachable: public pages still load, everything else
+  // goes to the login page with an honest message instead of hanging.
+  if (result === "timeout" || isUnreachable(result.error)) {
+    if (isPublic) return response;
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "?error=unreachable";
+    return NextResponse.redirect(url);
+  }
+
+  const isLoggedIn = !!result.data?.claims;
 
   if (!isLoggedIn && !isPublic) {
     const url = request.nextUrl.clone();

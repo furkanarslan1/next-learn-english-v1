@@ -35,3 +35,20 @@ export function parseGrammarContent(json: Json): GrammarContent {
     exercises: list(c.exercises),
   };
 }
+
+/**
+ * Counts correct answers. `answers[i]` is the option index picked for exercise i.
+ * Returns null when the answer list doesn't fit the exercises.
+ */
+export function gradeExercises(exercises: GrammarExercise[], answers: unknown) {
+  if (
+    exercises.length === 0 ||
+    !Array.isArray(answers) ||
+    answers.length !== exercises.length ||
+    !answers.every((a) => Number.isInteger(a))
+  ) {
+    return null;
+  }
+  const correct = exercises.filter((ex, i) => ex.answer === answers[i]).length;
+  return { correct, total: exercises.length };
+}

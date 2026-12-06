@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { streakStatus, todayInTurkey } from "./streak";
+import { recentDays, streakStatus, todayInTurkey } from "./streak";
 
 describe("streakStatus", () => {
   it("is 0 when there is no activity yet", () => {
@@ -26,5 +26,23 @@ describe("streakStatus", () => {
 describe("todayInTurkey", () => {
   it("returns a YYYY-MM-DD date", () => {
     expect(todayInTurkey()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("recentDays", () => {
+  it("marks the streak days that fall inside the window", () => {
+    const days = recentDays(3, "2026-11-28", "2026-11-29");
+    expect(days.map((d) => d.active)).toEqual([false, false, false, true, true, true, false]);
+    expect(days.at(-1)).toMatchObject({ date: "2026-11-29", isToday: true, label: "Pz" });
+  });
+
+  it("includes today when today is already done", () => {
+    const days = recentDays(10, "2026-11-29", "2026-11-29");
+    expect(days.every((d) => d.active)).toBe(true);
+  });
+
+  it("shows nothing for a broken streak", () => {
+    expect(recentDays(5, "2026-11-20", "2026-11-29").some((d) => d.active)).toBe(false);
+    expect(recentDays(0, null, "2026-11-29").some((d) => d.active)).toBe(false);
   });
 });

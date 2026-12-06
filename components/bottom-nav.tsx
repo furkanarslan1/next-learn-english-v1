@@ -6,7 +6,7 @@ import { FiBookOpen, FiEdit3, FiHome, FiUser, FiZap } from "react-icons/fi";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
-  { href: "/", label: "Ana sayfa", icon: FiHome, match: (p: string) => p === "/" },
+  { href: "/", label: "Bugün", icon: FiHome, match: (p: string) => p === "/" },
   {
     href: "/words",
     label: "Kelime",
@@ -25,7 +25,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Ana gezinme"
-      className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between rounded-full bg-card p-1.5 shadow-lg ring-1 ring-border"
+      className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-1 rounded-[1.25rem] bg-ink p-1.5 text-ink-foreground shadow-[0_16px_40px_-12px_rgb(27_22_64/0.5)]"
     >
       {ITEMS.map(({ href, label, icon: Icon, match }) => {
         const active = match(pathname);
@@ -35,14 +35,14 @@ export function BottomNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex h-12 flex-1 items-center justify-center rounded-full transition-colors",
+              "flex h-12 items-center justify-center gap-2 rounded-2xl outline-none transition-[flex-grow,background-color,color] duration-300 focus-visible:ring-2 focus-visible:ring-marker motion-reduce:transition-none",
               active
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground",
+                ? "flex-[2.2] bg-marker px-3 text-marker-foreground"
+                : "flex-1 text-ink-foreground/60 hover:text-ink-foreground",
             )}
           >
-            <Icon className="size-6 shrink-0" aria-hidden />
-            <span className="sr-only">{label}</span>
+            <Icon className="size-5 shrink-0" aria-hidden />
+            <span className={cn("text-sm font-semibold", !active && "sr-only")}>{label}</span>
           </Link>
         );
       })}

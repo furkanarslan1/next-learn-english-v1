@@ -6,7 +6,7 @@ import { FiArrowLeft } from "react-icons/fi";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { parseGrammarContent } from "@/lib/grammar";
+import { getGrammarTopic } from "@/lib/content";
 import { formatWait, msUntil } from "@/lib/srs";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,21 +34,20 @@ async function Topic({ params }: { params: Promise<{ slug: string }> }) {
   await connection(); // session + time checks must run at request time
   const { slug } = await params;
   const supabase = await createClient();
-  const { data: topic } = await supabase
-    .from("grammar_topics")
-    .select("id, title, level, content")
-    .eq("slug", slug)
-    .maybeSingle();
+  // Both at once: the topic (cached) and the user's review, found by slug so it
+  // doesn't have to wait for the topic id.
+  const [topic, { data: review }] = await Promise.all([
+    getGrammarTopic(slug),
+    supabase
+      .from("user_grammar")
+      .select("next_review_at, grammar_topics!inner(slug)")
+      .eq("grammar_topics.slug", slug)
+      .maybeSingle(),
+  ]);
   if (!topic) notFound();
-
-  const { data: review } = await supabase
-    .from("user_grammar")
-    .select("next_review_at")
-    .eq("topic_id", topic.id)
-    .maybeSingle();
   const wait = review ? msUntil(review.next_review_at) : null;
 
-  const c = parseGrammarContent(topic.content);
+  const c = topic.content;
 
   return (
     <div className="flex flex-col gap-4">

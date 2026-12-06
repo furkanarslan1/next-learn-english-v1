@@ -5,10 +5,10 @@ import { connection } from "next/server";
 import { FiArrowLeft } from "react-icons/fi";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { duelOutcome, formatSeconds, OUTCOME_LABEL } from "@/lib/duel";
+import { DUEL_OPEN_DAYS, duelOutcome, formatSeconds, OUTCOME_LABEL } from "@/lib/duel";
 import { createClient } from "@/lib/supabase/server";
 import { DuelRoom } from "./duel-room";
-import { ResultWatcher } from "./result-watcher";
+import { RefreshButton } from "./refresh-button";
 
 export default function DuelPage({ params }: PageProps<"/duels/[id]">) {
   return (
@@ -40,25 +40,35 @@ async function Duel({ params }: { params: Promise<{ id: string }> }) {
 
   const outcome = duelOutcome(duel);
 
+  if (outcome === "cancelled" || outcome === "expired") {
+    return (
+      <Card>
+        <CardContent className="flex flex-col gap-4">
+          <p className="text-muted-foreground">
+            Rakip: <strong>{duel.opponent_nickname}</strong>
+          </p>
+          <h2 className="text-2xl font-bold">{OUTCOME_LABEL[outcome]}</h2>
+          <p className="text-sm text-muted-foreground">
+            {outcome === "cancelled"
+              ? "Rakip hesabını sildiği için düello iptal oldu."
+              : `Düello ${DUEL_OPEN_DAYS} gün içinde tamamlanmadı.`}
+          </p>
+          <Button variant="ghost" nativeButton={false} render={<Link href="/duels" />}>
+            Düellolarıma dön
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   if (outcome === "my_turn") {
-    const [{ data }, { data: claims }] = await Promise.all([
-      supabase.from("duels").select("questions").eq("id", id).single(),
-      supabase.auth.getClaims(),
-    ]);
-    const questions = (data?.questions ?? []) as { english: string; options: string[] }[];
-    const userId = claims?.claims.sub;
-    if (!userId) notFound();
+    // The questions are fetched only when the player presses "Başla" (startDuel).
     return (
       <div className="flex flex-col gap-4">
         <p className="text-muted-foreground">
           Rakip: <strong>{duel.opponent_nickname}</strong>
         </p>
-        <DuelRoom
-          duelId={id}
-          userId={userId}
-          opponentNickname={duel.opponent_nickname}
-          questions={questions}
-        />
+        <DuelRoom duelId={id} questionCount={duel.question_count} />
       </div>
     );
   }
@@ -88,7 +98,7 @@ async function Duel({ params }: { params: Promise<{ id: string }> }) {
             </p>
           </div>
         </div>
-        {outcome === "waiting" && <ResultWatcher duelId={id} />}
+        {outcome === "waiting" && <RefreshButton />}
         <Button variant="ghost" nativeButton={false} render={<Link href="/duels" />}>
           Düellolarıma dön
         </Button>

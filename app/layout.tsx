@@ -1,11 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Nunito } from "next/font/google";
+import { Bricolage_Grotesque, Geist_Mono, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa-register";
 
-const nunito = Nunito({
-  variable: "--font-nunito",
+// Display: headwords, headings and numbers. Its optical size and width axes
+// let big words on the cards feel set by hand rather than scaled up.
+const display = Bricolage_Grotesque({
+  variable: "--font-display-face",
   subsets: ["latin", "latin-ext"],
+  axes: ["opsz", "wdth"],
+});
+
+// Interface and reading text.
+const sans = Instrument_Sans({
+  variable: "--font-sans-face",
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
 });
 
 const geistMono = Geist_Mono({
@@ -26,8 +36,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover", // use the full screen on phones with a notch
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f6ff" },
-    { media: "(prefers-color-scheme: dark)", color: "#12112b" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f3fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#15122e" },
   ],
 };
 
@@ -35,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="tr"
-      className={`${nunito.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${display.variable} ${sans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>{children}
         <PwaRegister />

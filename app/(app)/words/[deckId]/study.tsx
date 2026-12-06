@@ -1,13 +1,11 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { FiCheck, FiChevronLeft, FiChevronRight } from "react-icons/fi";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SwipeCard, type SwipeCardHandle, type SwipeDirection } from "@/components/swipe-card";
-import { cn } from "@/lib/utils";
 import { completeSession, learnDeck } from "../actions";
 
 type Word = {
@@ -67,13 +65,39 @@ export function Study({
     isSummary ? setIndex(words.length - 1) : cardRef.current?.swipe("right");
   const goNext = () => cardRef.current?.swipe("left");
 
+  // Arrow keys move between cards on a keyboard.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest("input, textarea, [role=dialog]")) return;
+      if (e.key === "ArrowRight") cardRef.current?.swipe("left");
+      else if (e.key === "ArrowLeft") cardRef.current?.swipe("right");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{title}</h1>
-        <span className="text-sm text-muted-foreground">
-          {Math.min(index + 1, words.length)}/{words.length}
-        </span>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {Math.min(index + 1, words.length)}/{words.length}
+          </span>
+        </div>
+        <div
+          className="h-1 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-label="Oturum ilerlemesi"
+          aria-valuemin={0}
+          aria-valuemax={words.length}
+          aria-valuenow={Math.min(index, words.length)}
+        >
+          <div
+            className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+            style={{ width: `${words.length ? (Math.min(index, words.length) / words.length) * 100 : 0}%` }}
+          />
+        </div>
       </div>
 
       {!isDue && (
@@ -139,7 +163,7 @@ export function Study({
           {index + 1 < words.length && (
             <div
               aria-hidden
-              className="absolute inset-x-4 -bottom-2 top-3 -z-10 rounded-3xl bg-muted ring-1 ring-border"
+              className="absolute inset-x-3 -bottom-2 top-3 -z-10 rounded-2xl bg-card ring-1 ring-border"
             />
           )}
           <SwipeCard
@@ -147,18 +171,23 @@ export function Study({
             ref={cardRef}
             onSwipe={onSwipe}
             canSwipeRight={index > 0}
+            className="index-card rounded-2xl ring-0"
           >
-            <div className="flex flex-col gap-4 p-5">
-              <div>
-                <p className="text-4xl font-extrabold tracking-tight">{word.english}</p>
+            <div className="flex min-h-80 flex-col gap-5 py-6 pr-5 pl-12">
+              <div className="flex flex-col gap-1">
+                <p className="font-display text-[2.75rem] leading-none font-bold tracking-tight [font-stretch:85%]">
+                  <span className="highlight" data-on={known.has(word.id)}>
+                    {word.english}
+                  </span>
+                </p>
                 {word.part_of_speech && (
-                  <Badge variant="outline" className="mt-2">
+                  <p className="text-sm text-muted-foreground italic">
                     {PART_OF_SPEECH_TR[word.part_of_speech] ?? word.part_of_speech}
-                  </Badge>
+                  </p>
                 )}
               </div>
 
-              <p className="text-xl font-bold text-primary">{word.turkish}</p>
+              <p className="text-xl font-semibold text-primary">{word.turkish}</p>
 
               {word.synonyms.length > 0 && (
                 <p className="text-sm">
@@ -168,8 +197,8 @@ export function Study({
               )}
 
               {word.example_en && (
-                <div className="rounded-xl border-l-4 border-amber bg-amber/10 p-3 text-sm">
-                  <p>{word.example_en}</p>
+                <div className="text-[15px] leading-7">
+                  <p className="italic">{word.example_en}</p>
                   {word.example_tr && (
                     <p className="mt-1 text-muted-foreground">{word.example_tr}</p>
                   )}
@@ -190,13 +219,16 @@ export function Study({
       {!isSummary && (
         <>
           <Button
-            variant={known.has(word.id) ? "default" : "outline"}
+            variant="outline"
+            size="lg"
+            aria-pressed={known.has(word.id)}
+            className="aria-pressed:border-marker aria-pressed:bg-marker aria-pressed:text-marker-foreground"
             onClick={() => toggleKnown(word.id)}
           >
-            <FiCheck /> {known.has(word.id) ? "Biliyorum olarak işaretlendi" : "Biliyorum"}
+            <FiCheck /> {known.has(word.id) ? "Biliyorum (geri al)" : "Biliyorum"}
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            Kartı sola kaydırınca sonraki, sağa kaydırınca önceki kart gelir.
+            Sola kaydır: sonraki kart. Sağa kaydır: önceki kart. Klavyede ok tuşları.
           </p>
         </>
       )}
@@ -212,18 +244,9 @@ export function Study({
           >
             <FiChevronLeft />
           </Button>
-        <div className="flex flex-1 justify-center gap-1.5">
-          {words.map((w, i) => (
-            <span
-              key={w.id}
-              className={cn(
-                "size-2 rounded-full bg-muted-foreground/30",
-                i === index && "bg-foreground",
-                known.has(w.id) && i !== index && "bg-success",
-              )}
-            />
-          ))}
-        </div>
+          <p className="flex-1 text-center text-sm text-muted-foreground tabular-nums">
+            {known.size > 0 ? `${known.size} kelime biliniyor` : ""}
+          </p>
           <Button
             variant="outline"
             size="icon"

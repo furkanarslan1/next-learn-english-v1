@@ -2,12 +2,30 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { isUnreachable, UNREACHABLE_MESSAGE } from "@/lib/supabase/fetch";
+import { requireUserId } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = { error?: string; message?: string } | undefined;
 export type NicknameState = { error?: string } | undefined;
 
 const NICKNAME_PATTERN = /^[a-zA-Z0-9_]{3,20}$/;
+
+/** Supabase sign-up error codes the user can act on. */
+const SIGNUP_ERRORS: Record<string, string> = {
+  user_already_exists: "Bu e-posta ile zaten bir hesap var.",
+  email_exists: "Bu e-posta ile zaten bir hesap var.",
+  weak_password: "Şifre çok zayıf. Daha güçlü bir şifre seç.",
+  email_address_invalid: "Bu e-posta adresi geçersiz görünüyor.",
+  // Supabase's built-in mailer only sends to the project's team members.
+  email_address_not_authorized:
+    "Onay e-postası bu adrese gönderilemiyor. Uygulama henüz herkese açık e-posta gönderimine hazır değil.",
+  over_email_send_rate_limit:
+    "Çok fazla onay e-postası gönderildi. Biraz bekleyip tekrar dene.",
+  over_request_rate_limit: "Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.",
+  signup_disabled: "Şu an yeni kayıt alınmıyor.",
+  email_provider_disabled: "Şu an e-posta ile kayıt alınmıyor.",
+};
 
 export async function login(
   _prev: AuthState,
@@ -23,7 +41,7 @@ export async function login(
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    return { error: "E-posta veya şifre hatalı." };
+    return { error: isUnreachable(error) ? UNREACHABLE_MESSAGE : "E-posta veya şifre hatalı." };
   }
 
   redirect("/");
@@ -54,14 +72,12 @@ export async function signup(
   });
 
   if (error) {
-    return {
-      error:
-        error.code === "user_already_exists"
-          ? "Bu e-posta ile zaten bir hesap var."
-          : error.code === "weak_password"
-            ? "Şifre çok zayıf. Daha güçlü bir şifre seç."
-            : "Kayıt olunamadı. Lütfen tekrar dene.",
-    };
+    if (isUnreachable(error)) return { error: UNREACHABLE_MESSAGE };
+    const known = SIGNUP_ERRORS[error.code ?? ""];
+    // Unknown failures are logged (code and message only, never the e-mail) so they
+    // can be diagnosed from the server console instead of guessed.
+    if (!known) console.error("signup failed:", error.code, error.status, error.message);
+    return { error: known ?? "Kayıt olunamadı. Lütfen tekrar dene." };
   }
 
   // With email confirmation enabled there is no session yet.
@@ -82,9 +98,11 @@ export async function requestPasswordReset(
 
   const origin = (await headers()).get("origin");
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(email, {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: origin ? `${origin}/auth/callback?next=/reset-password` : undefined,
   });
+  // A network failure says nothing about the account, so it is safe to report.
+  if (isUnreachable(error)) return { error: UNREACHABLE_MESSAGE };
 
   // Same answer whether or not the address has an account, so nobody can probe for accounts.
   return {
@@ -111,8 +129,9 @@ export async function updatePassword(
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
     return {
-      error:
-        error.code === "same_password"
+      error: isUnreachable(error)
+        ? UNREACHABLE_MESSAGE
+        : error.code === "same_password"
           ? "Yeni şifre eskisiyle aynı olamaz."
           : error.code === "weak_password"
             ? "Şifre çok zayıf. Daha güçlü bir şifre seç."
@@ -136,15 +155,12 @@ export async function setNickname(
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const userId = await requireUserId(supabase);
 
   const { error } = await supabase
     .from("profiles")
     .update({ username: nickname })
-    .eq("id", user.id);
+    .eq("id", userId);
 
   if (error) {
     // 23505 = unique violation

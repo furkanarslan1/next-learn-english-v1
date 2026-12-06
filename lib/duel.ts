@@ -1,10 +1,23 @@
-// Duel helpers. Pure functions, reusable in the Expo app.
+// Duel helpers. Pure functions.
 
-export const LIVE_FLAG = (duelId: string) => `live-duel:${duelId}`;
+/** A duel nobody finished closes after this many days (same as the SQL functions). */
+export const DUEL_OPEN_DAYS = 7;
 
-export type DuelOutcome = "my_turn" | "waiting" | "won" | "lost" | "draw";
+export type DuelOutcome =
+  | "my_turn"
+  | "waiting"
+  | "won"
+  | "lost"
+  | "draw"
+  | "cancelled"
+  | "expired";
 
 type DuelRow = {
+  /**
+   * From my_duels(): "active" | "finished" | "cancelled" (opponent deleted their
+   * account) | "expired" (not finished within DUEL_OPEN_DAYS).
+   */
+  status?: string;
   my_finished: boolean;
   their_finished: boolean;
   my_score: number | null;
@@ -15,6 +28,8 @@ type DuelRow = {
 
 /** Higher score wins. On equal scores the faster player wins. */
 export function duelOutcome(d: DuelRow): DuelOutcome {
+  if (d.status === "cancelled") return "cancelled";
+  if (d.status === "expired") return "expired";
   if (!d.my_finished) return "my_turn";
   if (!d.their_finished) return "waiting";
   const mine = d.my_score ?? 0;
@@ -36,4 +51,6 @@ export const OUTCOME_LABEL: Record<DuelOutcome, string> = {
   won: "Kazandın",
   lost: "Kaybettin",
   draw: "Berabere",
+  cancelled: "İptal edildi",
+  expired: "Süresi doldu",
 };

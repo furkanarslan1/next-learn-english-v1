@@ -11,7 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { duelOutcome, OUTCOME_LABEL } from "@/lib/duel";
+import { DUEL_OPEN_DAYS, duelOutcome, OUTCOME_LABEL } from "@/lib/duel";
 import { createClient } from "@/lib/supabase/server";
 import { NewDuelForm } from "./new-duel-form";
 
@@ -30,7 +30,8 @@ export default function DuelsPage() {
           <CardTitle>Yeni düello</CardTitle>
           <CardDescription>
             Aynı 10 soruyu ikiniz de kendi zamanınızda çözersiniz. Çok doğru yapan
-            kazanır, eşitlikte hızlı olan kazanır.
+            kazanır, eşitlikte hızlı olan kazanır. {DUEL_OPEN_DAYS} gün içinde bitmeyen
+            düellonun süresi dolar.
           </CardDescription>
         </CardHeader>
         <CardContent>

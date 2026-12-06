@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getGrammarTopics } from "@/lib/content";
 import { formatWait, msUntil } from "@/lib/srs";
 import { createClient } from "@/lib/supabase/server";
 
@@ -33,16 +34,15 @@ export default function GrammarPage() {
 async function Topics() {
   await connection(); // session + time checks must run at request time
   const supabase = await createClient();
-  const [{ data: topics }, { data: reviews }] = await Promise.all([
-    supabase
-      .from("grammar_topics")
-      .select("id, slug, title, level, position, content")
-      .order("position"),
+  // Topics are shared and cached (summary only, not the whole content with
+  // exercises); only the user's review times are read per request.
+  const [topics, { data: reviews }] = await Promise.all([
+    getGrammarTopics(),
     supabase.from("user_grammar").select("topic_id, next_review_at"),
   ]);
   const reviewByTopic = new Map((reviews ?? []).map((r) => [r.topic_id, r.next_review_at]));
 
-  if (!topics?.length) {
+  if (!topics.length) {
     return <p className="text-sm text-muted-foreground">Henüz konu yok.</p>;
   }
 
@@ -62,10 +62,7 @@ async function Topics() {
           {topics
             .filter((t) => t.level === l)
             .map((t) => {
-              const summary =
-                typeof t.content === "object" && t.content && "summary" in t.content
-                  ? String(t.content.summary)
-                  : "";
+              const summary = t.summary ?? "";
               const nextAt = reviewByTopic.get(t.id);
               const wait = nextAt ? msUntil(nextAt) : null;
               return (

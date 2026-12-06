@@ -7,7 +7,6 @@ import { signout } from "@/app/(auth)/actions";
 import { InstallCard } from "@/components/install-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { duelOutcome } from "@/lib/duel";
 import { MAX_ACTIVE_DECKS } from "@/lib/srs";
 import { streakStatus, todayInTurkey } from "@/lib/streak";
 import { createClient } from "@/lib/supabase/server";
@@ -28,17 +27,16 @@ async function Profile() {
   await connection(); // session + time checks must run at request time
   const supabase = await createClient();
 
-  const [{ data: profile }, { data: decks }, { data: grammar }, { data: duels }] =
+  const [{ data: profile }, { data: decks }, { data: grammar }] =
     await Promise.all([
       supabase
         .from("profiles")
         .select(
-          "username, streak_count, streak_best, streak_last_date, learned_word_ids, learned_deck_ids",
+          "username, streak_count, streak_best, streak_last_date, learned_word_ids, learned_deck_ids, duel_wins, duel_losses, duel_draws",
         )
         .maybeSingle(),
       supabase.from("user_decks").select("known_word_ids"),
       supabase.from("user_grammar").select("success_count"),
-      supabase.rpc("my_duels"),
     ]);
 
   if (!profile?.username) redirect("/onboarding");
@@ -53,10 +51,8 @@ async function Profile() {
     profile.streak_last_date,
     todayInTurkey(),
   );
-  const outcomes = (duels ?? []).map(duelOutcome);
-  const wins = outcomes.filter((o) => o === "won").length;
-  const losses = outcomes.filter((o) => o === "lost").length;
-  const draws = outcomes.filter((o) => o === "draw").length;
+  // Counted when each duel finishes, so they survive the cleanup of old duels.
+  const { duel_wins: wins, duel_losses: losses, duel_draws: draws } = profile;
   const topicsPassed = (grammar ?? []).filter((g) => g.success_count > 0).length;
 
   const stats = [

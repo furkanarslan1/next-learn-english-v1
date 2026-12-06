@@ -75,6 +75,20 @@ describe("buildFillQuestions", () => {
     expect(q.mask).toHaveLength(6);
   });
 
+  it("prefers the exact word over a longer word that starts the same", () => {
+    const [q] = buildFillQuestions([
+      { id: 1, english: "cat", turkish: "kedi", example_en: "In this category the cat won." },
+    ]);
+    expect(q.hint).toBe("In this category the _____ won.");
+  });
+
+  it("falls back to an inflected form", () => {
+    const [q] = buildFillQuestions([
+      { id: 1, english: "decide", turkish: "karar vermek", example_en: "She decided to stay." },
+    ]);
+    expect(q.hint).toBe("She _____ to stay.");
+  });
+
   it("has no hint when the word is not in the sentence", () => {
     const [q] = buildFillQuestions([
       { id: 1, english: "go", turkish: "gitmek", example_en: "I went home." },
