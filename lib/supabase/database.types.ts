@@ -252,6 +252,7 @@ export type Database = {
           id: string
           learned_deck_ids: number[]
           learned_word_ids: number[]
+          nickname_visible: boolean
           plan: string
           plan_expires_at: string | null
           replay_draws: number
@@ -272,6 +273,7 @@ export type Database = {
           id: string
           learned_deck_ids?: number[]
           learned_word_ids?: number[]
+          nickname_visible?: boolean
           plan?: string
           plan_expires_at?: string | null
           replay_draws?: number
@@ -292,6 +294,7 @@ export type Database = {
           id?: string
           learned_deck_ids?: number[]
           learned_word_ids?: number[]
+          nickname_visible?: boolean
           plan?: string
           plan_expires_at?: string | null
           replay_draws?: number
@@ -478,6 +481,7 @@ export type Database = {
         }[]
       }
       replay_duel: { Args: never; Returns: string }
+      set_nickname_visible: { Args: { p_visible: boolean }; Returns: undefined }
       srs_wait: { Args: { p_stage: number }; Returns: unknown }
       start_deck: { Args: { p_deck_id: number }; Returns: undefined }
       start_duel: { Args: { p_duel_id: string }; Returns: Json }

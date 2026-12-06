@@ -20,6 +20,8 @@ export type Profile = {
   replay_draws: number;
   plan: string;
   plan_expires_at: string | null;
+  /** false: hidden from other players (no friend search, no random duels). */
+  nickname_visible: boolean;
 };
 
 export type UserDeck = {
@@ -58,6 +60,7 @@ const MESSAGES: Record<string, string> = {
   duel_cancelled: "Rakip hesabını sildiği için bu düello iptal oldu.",
   no_opponent_found: "Şu an eşleşecek rakip ya da kayıtlı oyun yok. Biraz sonra tekrar dene ya da arkadaşına meydan oku.",
   nickname_required: "Düello için önce bir nickname seçmelisin.",
+  nickname_hidden: "Nickname'in gizli. Rastgele rakiple oynamak için Profil'den görünür yap.",
   already_submitted: "Bu düelloyu zaten oynadın.",
   not_started: "Önce düelloyu başlatmalısın.",
 };
@@ -95,7 +98,7 @@ async function loadProfile(): Promise<Profile | null> {
   const { data, error } = await supabase
     .from("profiles")
     .select(
-      "username, streak_count, streak_best, streak_last_date, learned_deck_ids, learned_word_ids, duel_wins, duel_losses, duel_draws, replay_wins, replay_losses, replay_draws, plan, plan_expires_at",
+      "username, streak_count, streak_best, streak_last_date, learned_deck_ids, learned_word_ids, duel_wins, duel_losses, duel_draws, replay_wins, replay_losses, replay_draws, plan, plan_expires_at, nickname_visible",
     )
     .maybeSingle();
   if (error) fail(error);
@@ -133,6 +136,12 @@ export async function setNickname(nickname: string) {
     .from("profiles")
     .update({ username: nickname })
     .eq("id", id);
+  if (error) fail(error);
+  invalidate("user:");
+}
+
+export async function setNicknameVisible(visible: boolean) {
+  const { error } = await supabase.rpc("set_nickname_visible", { p_visible: visible });
   if (error) fail(error);
   invalidate("user:");
 }
