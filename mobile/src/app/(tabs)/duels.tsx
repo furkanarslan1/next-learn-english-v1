@@ -14,6 +14,7 @@ import { refreshAll } from "@/lib/refresh";
 import { useLoad } from "@/lib/use-load";
 import { alertError } from "@/lib/plan";
 import { SEARCH_MS, searchOpponent, type Search } from "@/lib/matchmaking";
+import { useSession } from "@/lib/session";
 
 export default function Duels() {
   const { data, error, loading, reload } = useLoad(() => getDuels());
@@ -38,6 +39,8 @@ export default function Duels() {
     }
   };
 
+  const { profile } = useSession();
+  const hidden = profile?.nickname_visible === false;
   const [search, setSearch] = useState<Search | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const searchRef = useRef<Search | null>(null);
@@ -92,6 +95,14 @@ export default function Duels() {
               Kimse çıkmazsa, gerçek bir oyuncunun aynı soruları çözdüğü kayıtlı oyununa karşı oynarsın.
             </T>
             <Button variant="outline" title="Vazgeç" onPress={() => search.cancel()} />
+          </>
+        ) : hidden ? (
+          <>
+            <T size={14} tone="muted">
+              Nickname&apos;in gizli. Rastgele rakiplerle oynamak için Profil&apos;den &quot;Nickname&apos;im
+              görünsün&quot; ayarını aç.
+            </T>
+            <Button variant="outline" title="Profil'e git" onPress={() => router.push("/profile")} />
           </>
         ) : (
           <>

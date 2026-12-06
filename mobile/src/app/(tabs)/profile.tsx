@@ -3,7 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { Alert, Switch, View } from "react-native";
 import { Badge, Button, Card, Divider, Input, Label, Row, Screen, T, Title } from "@/components/ui";
-import { deleteAccount, NICKNAME_PATTERN, setNickname } from "@/lib/api";
+import { deleteAccount, NICKNAME_PATTERN, setNickname, setNicknameVisible } from "@/lib/api";
 import { clearContentCache } from "@/lib/content";
 import { remindersEnabled, setRemindersEnabled } from "@/lib/notifications";
 import { loadProgress } from "@/lib/progress";
@@ -37,6 +37,18 @@ export default function Profile() {
       Alert.alert("Kaydedilemedi", e instanceof Error ? e.message : "");
     } finally {
       setSavingName(false);
+    }
+  };
+
+  const [visible, setVisible] = useState(profile?.nickname_visible ?? true);
+  const toggleVisible = async (on: boolean) => {
+    setVisible(on);
+    try {
+      await setNicknameVisible(on);
+      await refreshProfile();
+    } catch (e) {
+      setVisible(!on);
+      Alert.alert("Kaydedilemedi", e instanceof Error ? e.message : "");
     }
   };
 
@@ -142,6 +154,25 @@ export default function Profile() {
           disabled={!nickname.trim() || nickname.trim() === profile?.username}
           onPress={saveName}
         />
+      </Card>
+
+      <Card>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+          <View style={{ flex: 1 }}>
+            <T weight="700">Nickname&apos;im görünsün</T>
+            <T size={14} tone="muted">
+              {visible
+                ? "Arkadaşların seni nickname'inle bulup düelloya çağırabilir; rastgele rakiplerle oynayabilirsin."
+                : "Gizlisin: kimse seni bulamaz, rastgele rakiplerle oynayamazsın ve oyunların başkalarına gösterilmez. Arkadaşına sen meydan okuyabilirsin."}
+            </T>
+          </View>
+          <Switch
+            value={visible}
+            onValueChange={toggleVisible}
+            trackColor={{ true: c.primary }}
+            accessibilityLabel="Nickname'im görünsün"
+          />
+        </View>
       </Card>
 
       <Card>
