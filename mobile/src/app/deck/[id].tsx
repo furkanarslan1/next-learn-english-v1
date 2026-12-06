@@ -3,20 +3,29 @@
 
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { Badge, Button, Card, ErrorBox, IconButton, Loading, ProgressBar, Screen, T } from "@/components/ui";
-import { completeDeckSession, getUserDecks, learnDeck, startDeck, type SessionResult } from "@/lib/api";
+import {
+  completeDeckSession,
+  getPausedDecks,
+  getUserDecks,
+  leaveDeck,
+  learnDeck,
+  startDeck,
+  type SessionResult,
+} from "@/lib/api";
 import { getDeck, type DeckWord } from "@/lib/content";
 import { formatWhen } from "@/lib/format";
 import { loadProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
-import { msUntil, REVIEW_STEPS, stepAfter } from "@/lib/shared";
+import { isLateReview, msUntil, REVIEW_STEPS, stepAfter } from "@/lib/shared";
 import { space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 import { Icon } from "@/components/icons";
 import { SwipeCard } from "@/components/swipe-card";
 import { WordCard } from "@/components/word-card";
 import { haptic } from "@/lib/haptics";
+import { alertError } from "@/lib/plan";
 
 
 export default function DeckScreen() {
@@ -25,22 +34,56 @@ export default function DeckScreen() {
   const { profile, refreshProfile } = useSession();
   const { data, error, loading, reload } = useLoad(async () => {
     const [deck, userDecks] = await Promise.all([getDeck(deckId), getUserDecks()]);
-    return { deck, row: userDecks.find((u) => u.deck_id === deckId) ?? null };
+    const row = userDecks.find((u) => u.deck_id === deckId) ?? null;
+    // Only an inactive deck can have a paused copy to resume.
+    const paused = row ? null : ((await getPausedDecks()).find((p) => p.deck_id === deckId) ?? null);
+    return { deck, row, paused };
   }, id);
 
   if (loading && !data) return <Screen><Loading /></Screen>;
   if (error && !data) return <Screen><ErrorBox message={error} onRetry={() => reload()} /></Screen>;
   if (!data?.deck) return <Screen><ErrorBox message="Deste bulunamadı." /></Screen>;
 
-  const { deck, row } = data;
+  const { deck, row, paused } = data;
   const learned = profile?.learned_deck_ids.includes(deckId);
 
   const title = <Stack.Screen options={{ title: deck.title }} />;
 
   if (!learned && row) {
+    const leave = () =>
+      Alert.alert(
+        "Desteyi bırak",
+        "Deste aktif listenden çıkar ve yer açılır. \"Biliyorum\" dediğin kelimeler kaybolmaz; tekrar başlatınca kaldığın yerden devam edersin.",
+        [
+          { text: "Vazgeç", style: "cancel" },
+          {
+            text: "Bırak",
+            style: "destructive",
+            onPress: async () => {
+              try {
+                await leaveDeck(deckId);
+                router.back();
+              } catch (e) {
+                alertError("Bırakılamadı", e);
+              }
+            },
+          },
+        ],
+      );
     return (
       <>
-        {title}
+        <Stack.Screen
+          options={{
+            title: deck.title,
+            headerRight: () => (
+              <Pressable onPress={leave} accessibilityRole="button" hitSlop={8}>
+                <T weight="600" tone="muted">
+                  Bırak
+                </T>
+              </Pressable>
+            ),
+          }}
+        />
         <Study
           key={row.next_review_at + row.known_word_ids.length}
           deckId={deckId}
@@ -49,6 +92,7 @@ export default function DeckScreen() {
           knownBefore={row.known_word_ids.length}
           stage={row.stage}
           isDue={msUntil(row.next_review_at) <= 0}
+          isLate={isLateReview(row.stage, row.next_review_at)}
           nextReview={row.next_review_at}
           onSaved={async () => {
             await refreshProfile();
@@ -69,25 +113,46 @@ export default function DeckScreen() {
           <PracticeButtons deckId={deckId} />
         </Card>
       ) : (
-        <StartCard deckId={deckId} wordCount={deck.words.length} onStarted={() => reload(true)} />
+        <StartCard
+          deckId={deckId}
+          wordCount={deck.words.length}
+          knownBefore={paused?.known_word_ids.length ?? null}
+          onStarted={() => reload(true)}
+        />
       )}
     </Screen>
   );
 }
 
-function StartCard({ deckId, wordCount, onStarted }: { deckId: number; wordCount: number; onStarted: () => void }) {
+function StartCard({
+  deckId,
+  wordCount,
+  knownBefore,
+  onStarted,
+}: {
+  deckId: number;
+  wordCount: number;
+  /** Set when the deck was left earlier: its known words come back with it. */
+  knownBefore: number | null;
+  onStarted: () => void;
+}) {
   const [busy, setBusy] = useState(false);
   return (
     <Card>
       <T size={20} weight="800">
         {wordCount} kelime
       </T>
+      {knownBefore !== null && (
+        <T>
+          Bu desteyi bırakmıştın. {knownBefore}/{wordCount} kelimeyi biliyorsun; kaldığın yerden devam edersin.
+        </T>
+      )}
       <T tone="muted">
         Desteyi başlat, kartlara bak ve bildiklerini işaretle. Bilmediklerin {REVIEW_STEPS[0].label}, sonra{" "}
         {REVIEW_STEPS[1].label}, {REVIEW_STEPS[2].label}... aralıklarla yeniden karşına çıkar.
       </T>
       <Button
-        title="Desteyi başlat"
+        title={knownBefore === null ? "Desteyi başlat" : "Kaldığın yerden devam et"}
         loading={busy}
         onPress={async () => {
           setBusy(true);
@@ -95,7 +160,7 @@ function StartCard({ deckId, wordCount, onStarted }: { deckId: number; wordCount
             await startDeck(deckId);
             onStarted();
           } catch (e) {
-            Alert.alert("Başlatılamadı", e instanceof Error ? e.message : "");
+            alertError("Başlatılamadı", e);
           } finally {
             setBusy(false);
           }
@@ -124,6 +189,7 @@ function Study({
   knownBefore,
   stage,
   isDue,
+  isLate,
   nextReview,
   onSaved,
 }: {
@@ -133,6 +199,8 @@ function Study({
   knownBefore: number;
   stage: number;
   isDue: boolean;
+  /** Overdue by more than the step itself: this session goes one step back. */
+  isLate: boolean;
   nextReview: string;
   onSaved: () => Promise<void>;
 }) {
@@ -173,9 +241,11 @@ function Study({
             </T>
             <T tone="muted">
               {result.known_count}/{result.word_count} kelime biliniyor.{" "}
-              {result.advanced
-                ? `Sonraki tekrar: ${formatWhen(result.next_review_at)}.`
-                : `Tekrar zamanı gelmediği için takvim değişmedi (${formatWhen(result.next_review_at)}).`}
+              {result.lapsed
+                ? `Tekrara uzun ara verdiğin için deste bir adım geri alındı; kelimeler unutulmadan önce daha sık gelecek. Sonraki tekrar: ${formatWhen(result.next_review_at)}.`
+                : result.advanced
+                  ? `Sonraki tekrar: ${formatWhen(result.next_review_at)}.`
+                  : `Tekrar zamanı gelmediği için takvim değişmedi (${formatWhen(result.next_review_at)}).`}
             </T>
           </>
         )}
@@ -255,6 +325,13 @@ function Study({
         <ProgressBar value={index / words.length} />
       </View>
 
+      {isLate && !summary && (
+        <T size={14} tone="muted">
+          Bu tekrarın zamanı çoktan geçti. Uzun ara verdiğin için deste bir adım geri alınacak ve kelimeler daha
+          sık gelecek.
+        </T>
+      )}
+
       {!isDue && (
         <T size={14} tone="muted">
           Tekrar zamanı: {formatWhen(nextReview)}. Şimdi çalışırsan &quot;Biliyorum&quot; işaretlerin kaydedilir
@@ -269,7 +346,7 @@ function Study({
           </T>
           <T tone="muted">
             {known.size} kelimeyi &quot;Biliyorum&quot; olarak işaretledin.
-            {isDue && known.size + knownBefore < totalWords
+            {isDue && !isLate && known.size + knownBefore < totalWords
               ? ` Kalanlar ${stepAfter(stage).label} sonra tekrar gelecek.`
               : ""}
           </T>

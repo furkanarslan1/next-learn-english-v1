@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatWait, groupSchedule, msUntil, REVIEW_STEPS, stepAfter } from "./srs";
+import { formatWait, groupSchedule, isLateReview, msUntil, REVIEW_STEPS, stepAfter } from "./srs";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -52,5 +52,22 @@ describe("groupSchedule", () => {
     expect(g.today.map((i) => i.id)).toEqual([2]);
     expect(g.week.map((i) => i.id)).toEqual([4, 3]);
     expect(g.later.map((i) => i.id)).toEqual([5]);
+  });
+});
+
+describe("isLateReview", () => {
+  const now = Date.parse("2026-12-06T12:00:00Z");
+  const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
+  it("is never late on the first session", () => {
+    expect(isLateReview(0, ago(24 * 365), now)).toBe(false);
+  });
+  it("allows being late by up to the step's own wait", () => {
+    expect(isLateReview(1, ago(4), now)).toBe(false); // 4-hour step, 4 hours late
+    expect(isLateReview(1, ago(5), now)).toBe(true);
+    expect(isLateReview(3, ago(48), now)).toBe(false); // 3-day step, 2 days late
+    expect(isLateReview(3, ago(24 * 30), now)).toBe(true);
+  });
+  it("is not late before the review time", () => {
+    expect(isLateReview(4, new Date(now + 3_600_000).toISOString(), now)).toBe(false);
   });
 });

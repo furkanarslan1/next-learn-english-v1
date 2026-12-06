@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getDecks } from "@/lib/content";
-import { formatWait, MAX_ACTIVE_DECKS, msUntil } from "@/lib/srs";
+import { DECK_LIMIT, effectivePlan } from "@/lib/plans";
+import { formatWait, msUntil } from "@/lib/srs";
 import { createClient } from "@/lib/supabase/server";
 import { startDeck } from "./actions";
 
@@ -44,7 +45,7 @@ async function Decks() {
   const [decks, { data: active }, { data: profile }] = await Promise.all([
     getDecks(),
     supabase.from("user_decks").select("deck_id, next_review_at, known_word_ids"),
-    supabase.from("profiles").select("learned_deck_ids").single(),
+    supabase.from("profiles").select("learned_deck_ids, plan, plan_expires_at").single(),
   ]);
 
   if (!decks.length) {
@@ -53,7 +54,8 @@ async function Decks() {
 
   const activeByDeck = new Map((active ?? []).map((a) => [a.deck_id, a]));
   const learned = new Set(profile?.learned_deck_ids ?? []);
-  const limitReached = (active?.length ?? 0) >= MAX_ACTIVE_DECKS;
+  const limit = DECK_LIMIT[effectivePlan(profile)];
+  const limitReached = limit !== null && (active?.length ?? 0) >= limit;
 
   // Tabs: one per CEFR level that has decks, then YDS.
   const tabs = [
@@ -101,7 +103,7 @@ async function Decks() {
                   ) : !isLearned ? (
                     <form action={startDeck.bind(null, deck.id)}>
                       <Button type="submit" className="w-full" disabled={limitReached}>
-                        {limitReached ? `En fazla ${MAX_ACTIVE_DECKS} aktif deste` : "Desteyi başlat"}
+                        {limitReached ? `En fazla ${limit} aktif deste` : "Desteyi başlat"}
                       </Button>
                     </form>
                   ) : null}

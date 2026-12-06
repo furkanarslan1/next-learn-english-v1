@@ -13,9 +13,14 @@ export const metadata: Metadata = {
     "Zengin kelime kartları, aralıklı tekrar, gramer konuları ve arkadaşlarınla düello. iPhone ve Android için ücretsiz.",
 };
 
-// Store links, set once the app is published. Without them the buttons say "Yakında".
+// Store links, set once the app is published. iPhone says "Yakında" until then;
+// Android offers the APK until the Play Store link is set. The APK (~60 MB) is a
+// GitHub release asset: too big for the repo, and free to download from there.
 const APP_STORE_URL = process.env.NEXT_PUBLIC_APP_STORE_URL ?? "";
 const PLAY_STORE_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL ?? "";
+const APK_URL =
+  process.env.NEXT_PUBLIC_ANDROID_APK_URL ??
+  "https://github.com/furkanarslan1/next-learn-english-v1/releases/latest/download/ingilizce-ogren.apk";
 
 const FEATURES: { icon: IconName; title: string; text: string }[] = [
   {
@@ -85,6 +90,12 @@ export default function Welcome() {
             </p>
             <StoreButtons />
             <p className="text-sm text-muted-foreground">Ücretsiz · Reklamsız · iPhone ve Android</p>
+            {!PLAY_STORE_URL && (
+              <p className="max-w-md text-sm text-muted-foreground">
+                Android&apos;de APK&apos;yı açınca telefon &quot;bilinmeyen kaynak&quot; izni isteyebilir; izin verip kurulumu
+                tamamla. Google Play sürümü yakında.
+              </p>
+            )}
           </div>
           <PhonePreview />
         </section>
@@ -157,12 +168,28 @@ function StoreButtons({ inverted = false }: { inverted?: boolean }) {
   return (
     <div className="flex flex-wrap gap-3">
       <StoreButton href={APP_STORE_URL} small="iPhone için" big="App Store" inverted={inverted} />
-      <StoreButton href={PLAY_STORE_URL} small="Android için" big="Google Play" inverted={inverted} />
+      {PLAY_STORE_URL ? (
+        <StoreButton href={PLAY_STORE_URL} small="Android için" big="Google Play" inverted={inverted} />
+      ) : (
+        <StoreButton href={APK_URL} small="Android için" big="APK indir" inverted={inverted} download />
+      )}
     </div>
   );
 }
 
-function StoreButton({ href, small, big, inverted }: { href: string; small: string; big: string; inverted: boolean }) {
+function StoreButton({
+  href,
+  small,
+  big,
+  inverted,
+  download = false,
+}: {
+  href: string;
+  small: string;
+  big: string;
+  inverted: boolean;
+  download?: boolean;
+}) {
   const base = inverted ? "bg-ink-foreground text-ink" : "bg-ink text-ink-foreground";
   const body = (
     <>
@@ -174,6 +201,13 @@ function StoreButton({ href, small, big, inverted }: { href: string; small: stri
     </>
   );
   const cls = `flex min-w-48 items-center gap-3 rounded-full px-6 py-3 ${base}`;
+  if (download) {
+    return (
+      <a href={href} download className={`${cls} transition hover:opacity-90`}>
+        {body}
+      </a>
+    );
+  }
   return href ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={`${cls} transition hover:opacity-90`}>
       {body}

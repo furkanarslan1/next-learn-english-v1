@@ -5,6 +5,8 @@ import { getUserDecks, getUserTopics, type UserDeck, type UserTopic } from "./ap
 import { getDecks, getGrammarTopics, type DeckSummary, type DeckWord, type TopicSummary } from "./content";
 import { getHardWords } from "./hard-words";
 import { scheduleReminders } from "./notifications";
+import { getPlan } from "./plan";
+import type { Plan } from "./shared";
 
 export type ReviewItem = {
   kind: "deck" | "grammar";
@@ -28,14 +30,16 @@ export type Progress = {
   userTopics: UserTopic[];
   /** Words the user keeps struggling with (see hard-words.ts). */
   hardWords: DeckWord[];
+  plan: Plan;
 };
 
 export async function loadProgress(): Promise<Progress> {
-  const [userDecks, userTopics, decks, topics] = await Promise.all([
+  const [userDecks, userTopics, decks, topics, plan] = await Promise.all([
     getUserDecks(),
     getUserTopics(),
     getDecks(),
     getGrammarTopics(),
+    getPlan(),
   ]);
   const deckById = new Map(decks.map((d) => [d.id, d]));
   const topicById = new Map(topics.map((t) => [t.id, t]));
@@ -80,5 +84,5 @@ export async function loadProgress(): Promise<Progress> {
   void scheduleReminders(items.map((i) => ({ at: i.next_review_at, title: i.title }))).catch(() => {});
 
   const hardWords = await getHardWords(userDecks).catch(() => []);
-  return { items, activeDecks: userDecks.length, decks, topics, userDecks, userTopics, hardWords };
+  return { items, activeDecks: userDecks.length, decks, topics, userDecks, userTopics, hardWords, plan };
 }

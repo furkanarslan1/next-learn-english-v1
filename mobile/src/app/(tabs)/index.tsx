@@ -6,8 +6,8 @@ import { loadProgress, type ReviewItem } from "@/lib/progress";
 import { refreshAll } from "@/lib/refresh";
 import { useSession } from "@/lib/session";
 import {
+  DECK_LIMIT,
   groupSchedule,
-  MAX_ACTIVE_DECKS,
   recentDays,
   REVIEW_STEPS,
   stepAfter,
@@ -101,7 +101,7 @@ export default function Today() {
               <Button
                 style={{ flex: 1 }}
                 variant="outline"
-                title={`Desteler ${data.activeDecks}/${MAX_ACTIVE_DECKS}`}
+                title={`Desteler ${data.activeDecks}/${DECK_LIMIT[data.plan] ?? "∞"}`}
                 onPress={() => router.push("/words")}
               />
               <Button

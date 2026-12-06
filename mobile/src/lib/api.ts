@@ -14,6 +14,8 @@ export type Profile = {
   duel_wins: number;
   duel_losses: number;
   duel_draws: number;
+  plan: string;
+  plan_expires_at: string | null;
 };
 
 export type UserDeck = {
@@ -22,6 +24,9 @@ export type UserDeck = {
   next_review_at: string;
   known_word_ids: number[];
 };
+
+/** A deck the user left; start_deck resumes it with this progress. */
+export type PausedDeck = { deck_id: number; known_word_ids: number[] };
 
 export type UserTopic = {
   topic_id: number;
@@ -33,8 +38,9 @@ export type UserTopic = {
 
 /** Error codes raised by the database functions, in Turkish. */
 const MESSAGES: Record<string, string> = {
-  max_active_decks:
-    "Aynı anda en fazla 3 deste çalışabilirsin. Önce birini bitir.",
+  max_active_decks: "Paketindeki aktif deste sınırına ulaştın. Önce birini bitir ya da paketini yükselt.",
+  plan_required: "Bu konu Pro ve Gold paketlerde açık.",
+  plan_required_duel: "Ücretsiz pakette aynı anda 1 düello açabilirsin. Sınırsız düello için Pro'ya geç.",
   deck_learned: "Bu desteyi zaten öğrendin.",
   deck_not_active: "Bu deste aktif değil.",
   invalid_answers: "Cevaplar okunamadı. Testi baştan çöz.",
@@ -49,12 +55,15 @@ const MESSAGES: Record<string, string> = {
   not_started: "Önce düelloyu başlatmalısın.",
 };
 
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  /** The database's error code, e.g. "max_active_decks". */
+  code = "";
+}
 
 /** Turns a Supabase error into a readable Turkish message. */
 function fail(error: { message?: string; code?: string } | null): never {
   const code = error?.message ?? "";
-  throw new ApiError(
+  const err = new ApiError(
     MESSAGES[code] ??
       (error?.code === "23505"
         ? "Bu nickname zaten alınmış."
@@ -62,6 +71,8 @@ function fail(error: { message?: string; code?: string } | null): never {
           ? "Sunucuya ulaşılamıyor. İnternet bağlantını kontrol et."
           : "Bir şeyler ters gitti. Lütfen tekrar dene."),
   );
+  err.code = code;
+  throw err;
 }
 
 /** Per-user data stays fresh this long; every save below clears it at once. */
@@ -77,7 +88,7 @@ async function loadProfile(): Promise<Profile | null> {
   const { data, error } = await supabase
     .from("profiles")
     .select(
-      "username, streak_count, streak_best, streak_last_date, learned_deck_ids, learned_word_ids, duel_wins, duel_losses, duel_draws",
+      "username, streak_count, streak_best, streak_last_date, learned_deck_ids, learned_word_ids, duel_wins, duel_losses, duel_draws, plan, plan_expires_at",
     )
     .maybeSingle();
   if (error) fail(error);
@@ -125,6 +136,21 @@ export async function startDeck(deckId: number) {
   invalidate("user:");
 }
 
+/** Leaves an active deck: frees its slot, keeps its progress for later. */
+export async function leaveDeck(deckId: number) {
+  const { error } = await supabase.rpc("leave_deck", { p_deck_id: deckId });
+  if (error) fail(error);
+  invalidate("user:");
+}
+
+export function getPausedDecks(): Promise<PausedDeck[]> {
+  return memo("user:paused", USER_TTL, async () => {
+    const { data, error } = await supabase.from("paused_decks").select("deck_id, known_word_ids");
+    if (error) fail(error);
+    return data ?? [];
+  });
+}
+
 /** Marks the whole deck as learned (all its words drop out of reviews). */
 export async function learnDeck(deckId: number) {
   const { error } = await supabase.rpc("learn_deck", { p_deck_id: deckId });
@@ -137,6 +163,8 @@ export type SessionResult =
   | {
       learned: false;
       advanced: boolean;
+      /** Done much later than planned: one step back instead of forward. */
+      lapsed?: boolean;
       stage: number;
       next_review_at: string;
       known_count: number;

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { FiChevronRight, FiEdit3, FiRepeat, FiZap } from "react-icons/fi";
 import { getDecks } from "@/lib/content";
-import { formatWait, MAX_ACTIVE_DECKS, msUntil } from "@/lib/srs";
+import { formatWait, msUntil } from "@/lib/srs";
 import { recentDays, streakStatus, todayInTurkey } from "@/lib/streak";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -228,7 +228,7 @@ async function Today() {
       )}
 
       <Link href="/words" className="w-fit text-sm font-semibold text-primary underline-offset-4 hover:underline">
-        Tüm desteler ({decks.length}/{MAX_ACTIVE_DECKS} aktif)
+        Tüm desteler ({decks.length} aktif)
       </Link>
     </section>
   );

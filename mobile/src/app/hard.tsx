@@ -11,17 +11,37 @@ import { Button, Card, ErrorBox, IconButton, Loading, Screen, T } from "@/compon
 import { WordCard } from "@/components/word-card";
 import { getUserDecks } from "@/lib/api";
 import { getHardWords } from "@/lib/hard-words";
+import { getPlan } from "@/lib/plan";
 import { space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 
 export default function HardWords() {
   const c = useColors();
-  const { data, error, loading, reload } = useLoad(async () => getHardWords(await getUserDecks()));
+  const { data, error, loading, reload } = useLoad(async () =>
+    (await getPlan()) === "free" ? null : getHardWords(await getUserDecks()),
+  );
   const [index, setIndex] = useState(0);
 
   const title = <Stack.Screen options={{ title: "Zorlandıklarım" }} />;
   if (loading && !data) return <Screen>{title}<Loading /></Screen>;
   if (error && !data) return <Screen>{title}<ErrorBox message={error} onRetry={() => reload()} /></Screen>;
+  if (data === null) {
+    return (
+      <Screen>
+        {title}
+        <Card style={{ alignItems: "center", gap: space.md, paddingVertical: space.xxl }}>
+          <IconTile name="lock" color={c.primaryText} background={c.primarySoft} size={56} />
+          <T size={20} weight="800" style={{ textAlign: "center" }}>
+            Pro özelliği
+          </T>
+          <T tone="muted" style={{ textAlign: "center" }}>
+            Zorlandığın kelimeleri toplayıp onlarla pratik yapmak Pro ve Gold paketlerde açık.
+          </T>
+          <Button style={{ alignSelf: "stretch" }} title="Paketleri gör" onPress={() => router.replace("/plans")} />
+        </Card>
+      </Screen>
+    );
+  }
   const words = data ?? [];
 
   if (words.length === 0) {

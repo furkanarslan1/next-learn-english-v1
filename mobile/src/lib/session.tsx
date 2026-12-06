@@ -3,6 +3,8 @@ import { createContext, use, useCallback, useEffect, useState, type ReactNode } 
 import { getProfile, type Profile } from "./api";
 import { invalidate } from "./memo";
 import { clearReminders } from "./notifications";
+import { identifyPurchaser, syncPlanIfChanged } from "./purchases";
+import { effectivePlan } from "./shared";
 import { supabase } from "./supabase";
 
 type SessionState = {
@@ -47,11 +49,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!alive) return;
         setSession(next);
         setProfile(p);
+        // Store purchases belong to this user; catch up on renewals/cancellations.
+        void identifyPurchaser(next.user.id)
+          .then(() => (p ? syncPlanIfChanged(effectivePlan(p)) : false))
+          .then(async (changed) => {
+            if (changed && alive) setProfile(await getProfile());
+          })
+          .catch(() => {});
       } else {
         setSession(null);
         setProfile(null);
         // Another account on this phone must not get this one's reminders.
         void clearReminders().catch(() => {});
+        void identifyPurchaser(null).catch(() => {});
       }
       if (alive) setReady(true);
     };

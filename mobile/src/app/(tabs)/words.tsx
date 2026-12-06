@@ -2,11 +2,13 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { RefreshControl, View } from "react-native";
 import { Badge, Card, Divider, ErrorBox, Loading, ProgressBar, Row, Screen, Segments, T, Title } from "@/components/ui";
+import { getPausedDecks } from "@/lib/api";
 import { formatWhen } from "@/lib/format";
 import { refreshAll } from "@/lib/refresh";
 import { loadProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
-import { MAX_ACTIVE_DECKS } from "@/lib/shared";
+import { askUpgrade } from "@/lib/plan";
+import { DECK_LIMIT, PLAN_NAME } from "@/lib/shared";
 import { space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 import { Icon, IconTile } from "@/components/icons";
@@ -14,7 +16,10 @@ import { Icon, IconTile } from "@/components/icons";
 export default function Words() {
   const c = useColors();
   const { profile, refreshProfile } = useSession();
-  const { data, error, loading, reload } = useLoad(loadProgress);
+  const { data, error, loading, reload } = useLoad(async () => {
+    const [progress, paused] = await Promise.all([loadProgress(), getPausedDecks()]);
+    return { ...progress, paused: new Map(paused.map((p) => [p.deck_id, p.known_word_ids.length])) };
+  });
   const [tab, setTab] = useState<string | null>(null);
 
   if (loading && !data) return <Screen top><Loading /></Screen>;
@@ -27,6 +32,8 @@ export default function Words() {
   const current = tab ?? tabs[0] ?? "";
   const decks = data.decks.filter((d) => d.level === current);
   const hard = data.hardWords.length;
+  const limit = DECK_LIMIT[data.plan];
+  const hardLocked = data.plan === "free";
 
   return (
     <Screen
@@ -42,7 +49,9 @@ export default function Words() {
     >
       <Title>Kelimeler</Title>
       <T tone="muted">
-        Aynı anda en fazla {MAX_ACTIVE_DECKS} deste çalışabilirsin ({data.activeDecks}/{MAX_ACTIVE_DECKS} aktif).
+        {limit === null
+          ? `${PLAN_NAME[data.plan]} pakette istediğin kadar deste çalışabilirsin (${data.activeDecks} aktif).`
+          : `${PLAN_NAME[data.plan]} pakette aynı anda ${limit} deste çalışabilirsin (${data.activeDecks}/${limit} aktif).`}{" "}
         &quot;Biliyorum&quot; dediğin kelimeler bir daha sorulmaz.
       </T>
 
@@ -50,13 +59,19 @@ export default function Words() {
         <Row
           title="Zorlandıklarım"
           subtitle={
-            hard
-              ? `${hard} kelime: çalıştığın destelerde henüz "Biliyorum" demediklerin`
-              : "Bir desteyi çalıştıktan sonra bilmediğin kelimeler burada toplanır"
+            hardLocked
+              ? "Pro ve Gold paketlerde: bilmediğin kelimeler tek yerde"
+              : hard
+                ? `${hard} kelime: çalıştığın destelerde henüz "Biliyorum" demediklerin`
+                : "Bir desteyi çalıştıktan sonra bilmediğin kelimeler burada toplanır"
           }
-          left={<IconTile name="flame" color={hard ? c.primary : c.mutedForeground} background={hard ? c.primarySoft : c.muted} size={40} />}
-          right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />}
-          onPress={() => router.push("/hard")}
+          left={<IconTile name="flame" color={hard && !hardLocked ? c.primary : c.mutedForeground} background={hard && !hardLocked ? c.primarySoft : c.muted} size={40} />}
+          right={<Icon name={hardLocked ? "lock" : "chevronRight"} size={18} color={c.mutedForeground} />}
+          onPress={() =>
+            hardLocked
+              ? askUpgrade("Zorlandığın kelimeleri toplayıp onlarla pratik yapmak Pro ve Gold paketlerde açık.")
+              : router.push("/hard")
+          }
         />
       </Card>
 
@@ -66,6 +81,7 @@ export default function Words() {
         {decks.map((d, i) => {
           const u = active.get(d.id);
           const isLearned = learned.has(d.id);
+          const pausedKnown = u || isLearned ? undefined : data.paused.get(d.id);
           return (
             <View key={d.id}>
               {i > 0 && <Divider />}
@@ -84,9 +100,21 @@ export default function Words() {
                     ? "Öğrenildi"
                     : u
                       ? `${u.known_word_ids.length}/${d.wordCount} biliniyor · ${formatWhen(u.next_review_at)}`
-                      : `${d.wordCount} kelime`
+                      : pausedKnown !== undefined
+                        ? `${pausedKnown}/${d.wordCount} biliniyor · bıraktın`
+                        : `${d.wordCount} kelime`
                 }
-                right={isLearned ? <Badge tone="success">Öğrenildi</Badge> : u ? <Badge tone="primary">Aktif</Badge> : <Icon name="chevronRight" size={18} color={c.mutedForeground} />}
+                right={
+                  isLearned ? (
+                    <Badge tone="success">Öğrenildi</Badge>
+                  ) : u ? (
+                    <Badge tone="primary">Aktif</Badge>
+                  ) : pausedKnown !== undefined ? (
+                    <Badge>Yarım kaldı</Badge>
+                  ) : (
+                    <Icon name="chevronRight" size={18} color={c.mutedForeground} />
+                  )
+                }
                 onPress={() => router.push({ pathname: "/deck/[id]", params: { id: String(d.id) } })}
               />
               {u && d.wordCount > 0 && (

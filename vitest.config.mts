@@ -7,6 +7,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["lib/**/*.test.ts"],
+    include: ["lib/**/*.test.ts", "supabase/tests/**/*.test.ts"],
+    // Database tests load every migration into an in-memory Postgres.
+    testTimeout: 60_000,
+    hookTimeout: 120_000,
   },
 });
