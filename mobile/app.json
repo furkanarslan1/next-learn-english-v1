@@ -107,6 +107,12 @@
         "projectId": "28b5b3bf-bbad-473d-b063-d6e980c3cf2a"
       }
     },
-    "owner": "furkan6"
+    "owner": "furkan6",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/28b5b3bf-bbad-473d-b063-d6e980c3cf2a"
+    }
   }
 }
