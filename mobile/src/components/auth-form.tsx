@@ -56,9 +56,9 @@ export function AuthForm({
           onSubmitEditing={submit}
         />
       </View>
-      {message && (
+      {!!message && (
         <T size={14} tone={message.startsWith("✓") ? "success" : "destructive"} accessibilityRole="alert">
-          {message}
+          {message.replace(/^✓ /, "")}
         </T>
       )}
       <Button title={submitLabel} loading={busy} disabled={!email || !password} onPress={submit} />

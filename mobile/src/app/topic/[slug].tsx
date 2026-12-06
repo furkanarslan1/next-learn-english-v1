@@ -11,6 +11,7 @@ import { formatWhen } from "@/lib/format";
 import { buildSections, type GrammarSection } from "@/lib/shared";
 import { radius, space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
+import { Icon } from "@/components/icons";
 
 export default function TopicScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -19,6 +20,7 @@ export default function TopicScreen() {
     const rows = topic ? await getUserTopics() : [];
     return { topic, row: rows.find((r) => r.topic_id === topic?.id) ?? null, now: Date.now() };
   }, slug);
+  const c0 = useColors();
   const [open, setOpen] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -60,8 +62,8 @@ export default function TopicScreen() {
         <ProgressBar value={sections.length ? done / sections.length : 0} />
       </View>
 
-      {row?.next_review_at && (
-        <Card style={due ? { borderColor: "#ffe04a" } : undefined}>
+      {!!row?.next_review_at && (
+        <Card style={due ? { backgroundColor: c0.primarySoft } : undefined}>
           <T weight="700">{due ? "Tekrar zamanı geldi" : `Sonraki tekrar: ${formatWhen(row.next_review_at)}`}</T>
           <T size={14} tone="muted">
             {due
@@ -158,9 +160,15 @@ function SectionCard({
             backgroundColor: read ? c.success : c.muted,
           }}
         >
-          <T size={13} weight="800" style={{ color: read ? "#fff" : c.foreground }}>
-            {read ? "✓" : locked ? "🔒" : index + 1}
-          </T>
+          {read ? (
+            <Icon name="check" size={16} color="#fff" strokeWidth={2.6} />
+          ) : locked ? (
+            <Icon name="lock" size={15} color={c.mutedForeground} strokeWidth={2} />
+          ) : (
+            <T size={13} weight="800">
+              {index + 1}
+            </T>
+          )}
         </View>
         <T weight="700" style={{ flex: 1 }}>
           {section.title}
@@ -207,12 +215,15 @@ function SectionCard({
             </View>
           ) : null}
           {section.notes?.map((n) => (
-            <T key={n} size={14}>
-              ⚠️ {n}
-            </T>
+            <View key={n} style={{ flexDirection: "row", gap: space.sm, alignItems: "flex-start" }}>
+              <Icon name="alert" size={18} color={c.primary} />
+              <T size={14} style={{ flex: 1 }}>
+                {n}
+              </T>
+            </View>
           ))}
           <Button
-            title={read ? (last ? "Okundu ✓" : "Sonraki bölüm") : last ? "Okudum, bitir" : "Okudum, devam"}
+            title={read ? (last ? "Okundu" : "Sonraki bölüm") : last ? "Okudum, bitir" : "Okudum, devam"}
             variant={read ? "outline" : "primary"}
             loading={saving}
             onPress={onRead}

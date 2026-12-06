@@ -66,7 +66,7 @@ export function FillQuiz({ questions, onAgain }: { questions: FillQuestion[]; on
         <T size={20} style={{ letterSpacing: 2, fontVariant: ["tabular-nums"] }}>
           {shown}
         </T>
-        {q.hint && (
+        {!!q.hint && (
           <T tone="muted" style={{ fontStyle: "italic" }}>
             {q.hint}
           </T>
@@ -201,7 +201,7 @@ export function MatchGame({ rounds, onAgain }: { rounds: MatchRound[]; onAgain?:
         padding: space.sm,
         borderRadius: radius.md,
         borderWidth: 2,
-        borderColor: state === "selected" ? c.primary : state === "wrong" ? c.destructive : c.border,
+        borderColor: state === "selected" ? c.primary : state === "wrong" ? c.destructive : "transparent",
         backgroundColor: state === "done" ? c.muted : c.card,
         opacity: state === "done" ? 0.4 : 1,
       }}

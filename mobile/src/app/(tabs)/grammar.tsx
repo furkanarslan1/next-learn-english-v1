@@ -6,8 +6,11 @@ import { clearContentCache } from "@/lib/content";
 import { formatWhen } from "@/lib/format";
 import { loadProgress } from "@/lib/progress";
 import { useLoad } from "@/lib/use-load";
+import { Icon } from "@/components/icons";
+import { useColors } from "@/lib/theme";
 
 export default function Grammar() {
+  const c = useColors();
   // The time is taken when data loads, so "due" badges match the loaded data.
   const { data, error, loading, reload } = useLoad(async () => ({ ...(await loadProgress()), now: Date.now() }));
   const [tab, setTab] = useState<string | null>(null);
@@ -56,11 +59,11 @@ export default function Grammar() {
                 subtitle={subtitle}
                 right={
                   u?.next_review_at ? (
-                    <Badge tone={Date.parse(u.next_review_at) <= data.now ? "marker" : "success"}>
-                      {Date.parse(u.next_review_at) <= data.now ? "Tekrar" : "✓"}
+                    <Badge tone={Date.parse(u.next_review_at) <= data.now ? "primary" : "success"}>
+                      {Date.parse(u.next_review_at) <= data.now ? "Tekrar" : "Geçildi"}
                     </Badge>
                   ) : (
-                    <T tone="muted">›</T>
+                    <Icon name="chevronRight" size={18} color={c.mutedForeground} />
                   )
                 }
                 onPress={() => router.push({ pathname: "/topic/[slug]", params: { slug: t.slug } })}

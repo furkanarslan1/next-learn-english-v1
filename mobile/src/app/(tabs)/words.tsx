@@ -7,10 +7,12 @@ import { clearContentCache } from "@/lib/content";
 import { loadProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
 import { MAX_ACTIVE_DECKS } from "@/lib/shared";
-import { space } from "@/lib/theme";
+import { space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
+import { Icon } from "@/components/icons";
 
 export default function Words() {
+  const c = useColors();
   const { profile, refreshProfile } = useSession();
   const { data, error, loading, reload } = useLoad(loadProgress);
   const [tab, setTab] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export default function Words() {
                       ? `${u.known_word_ids.length}/${d.wordCount} biliniyor · ${formatWhen(u.next_review_at)}`
                       : `${d.wordCount} kelime`
                 }
-                right={isLearned ? <Badge tone="success">✓</Badge> : u ? <Badge tone="marker">Aktif</Badge> : <T tone="muted">›</T>}
+                right={isLearned ? <Badge tone="success">Öğrenildi</Badge> : u ? <Badge tone="primary">Aktif</Badge> : <Icon name="chevronRight" size={18} color={c.mutedForeground} />}
                 onPress={() => router.push({ pathname: "/deck/[id]", params: { id: String(d.id) } })}
               />
               {u && d.wordCount > 0 && (
@@ -83,9 +85,9 @@ export default function Words() {
         <T weight="700">Genel pratik</T>
         <T size={14} tone="muted">Bildiğin kelimelerden rastgele 10 soru. Takvimi etkilemez.</T>
         <View>
-          <Row title="Doğru / Yanlış" onPress={() => router.push({ pathname: "/quiz", params: { source: "practice", mode: "tf" } })} right={<T tone="muted">›</T>} />
-          <Row title="Boşluk doldurma" onPress={() => router.push({ pathname: "/quiz", params: { source: "practice", mode: "fill" } })} right={<T tone="muted">›</T>} />
-          <Row title="Eşleştirme" onPress={() => router.push({ pathname: "/quiz", params: { source: "practice", mode: "match" } })} right={<T tone="muted">›</T>} />
+          <Row title="Doğru / Yanlış" onPress={() => router.push({ pathname: "/quiz", params: { source: "practice", mode: "tf" } })} right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />} />
+          <Row title="Boşluk doldurma" onPress={() => router.push({ pathname: "/quiz", params: { source: "practice", mode: "fill" } })} right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />} />
+          <Row title="Eşleştirme" onPress={() => router.push({ pathname: "/quiz", params: { source: "practice", mode: "match" } })} right={<Icon name="chevronRight" size={18} color={c.mutedForeground} />} />
         </View>
       </Card>
     </Screen>

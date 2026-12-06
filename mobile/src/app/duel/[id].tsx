@@ -196,8 +196,9 @@ function Play({ duelId, questions, onDone }: { duelId: string; questions: DuelQu
             }}
             style={({ pressed }) => ({
               borderWidth: 2,
-              borderColor: pressed ? c.primary : c.border,
-              borderRadius: radius.md,
+              borderColor: pressed ? c.primary : "transparent",
+              borderRadius: radius.lg,
+              borderCurve: "continuous",
               padding: space.lg,
               backgroundColor: c.card,
             })}
