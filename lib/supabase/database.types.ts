@@ -188,6 +188,54 @@ export type Database = {
         }
         Relationships: []
       }
+      paused_decks: {
+        Row: {
+          deck_id: number
+          known_word_ids: number[]
+          next_review_at: string
+          paused_at: string
+          stage: number
+          started_at: string
+          success_count: number
+          user_id: string
+        }
+        Insert: {
+          deck_id: number
+          known_word_ids: number[]
+          next_review_at: string
+          paused_at?: string
+          stage: number
+          started_at: string
+          success_count: number
+          user_id: string
+        }
+        Update: {
+          deck_id?: number
+          known_word_ids?: number[]
+          next_review_at?: string
+          paused_at?: string
+          stage?: number
+          started_at?: string
+          success_count?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paused_decks_deck_id_fkey"
+            columns: ["deck_id"]
+            isOneToOne: false
+            referencedRelation: "decks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paused_decks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -198,6 +246,8 @@ export type Database = {
           id: string
           learned_deck_ids: number[]
           learned_word_ids: number[]
+          plan: string
+          plan_expires_at: string | null
           level: Database["public"]["Enums"]["cefr_level"]
           streak_best: number
           streak_count: number
@@ -213,6 +263,8 @@ export type Database = {
           id: string
           learned_deck_ids?: number[]
           learned_word_ids?: number[]
+          plan?: string
+          plan_expires_at?: string | null
           level?: Database["public"]["Enums"]["cefr_level"]
           streak_best?: number
           streak_count?: number
@@ -228,6 +280,8 @@ export type Database = {
           id?: string
           learned_deck_ids?: number[]
           learned_word_ids?: number[]
+          plan?: string
+          plan_expires_at?: string | null
           level?: Database["public"]["Enums"]["cefr_level"]
           streak_best?: number
           streak_count?: number
@@ -388,6 +442,7 @@ export type Database = {
       }
       delete_my_account: { Args: never; Returns: undefined }
       learn_deck: { Args: { p_deck_id: number }; Returns: undefined }
+      leave_deck: { Args: { p_deck_id: number }; Returns: undefined }
       my_duels: {
         Args: { p_duel_id?: string }
         Returns: {

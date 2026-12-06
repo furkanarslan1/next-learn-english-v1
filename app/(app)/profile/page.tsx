@@ -7,7 +7,7 @@ import { signout } from "@/app/(auth)/actions";
 import { InstallCard } from "@/components/install-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MAX_ACTIVE_DECKS } from "@/lib/srs";
+import { DECK_LIMIT, effectivePlan } from "@/lib/plans";
 import { streakStatus, todayInTurkey } from "@/lib/streak";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteAccount } from "./delete-account";
@@ -32,7 +32,7 @@ async function Profile() {
       supabase
         .from("profiles")
         .select(
-          "username, streak_count, streak_best, streak_last_date, learned_word_ids, learned_deck_ids, duel_wins, duel_losses, duel_draws",
+          "username, streak_count, streak_best, streak_last_date, learned_word_ids, learned_deck_ids, duel_wins, duel_losses, duel_draws, plan, plan_expires_at",
         )
         .maybeSingle(),
       supabase.from("user_decks").select("known_word_ids"),
@@ -58,7 +58,7 @@ async function Profile() {
   const stats = [
     { label: "Bildiğin kelime", value: knownWords.size },
     { label: "Tamamlanan deste", value: profile.learned_deck_ids.length },
-    { label: "Aktif deste", value: `${decks?.length ?? 0}/${MAX_ACTIVE_DECKS}` },
+    { label: "Aktif deste", value: `${decks?.length ?? 0}/${DECK_LIMIT[effectivePlan(profile)] ?? "∞"}` },
     { label: "Geçtiğin gramer testi", value: topicsPassed },
     { label: "Düello (G-M-B)", value: `${wins}-${losses}-${draws}` },
     { label: "En uzun seri", value: `${profile.streak_best} gün` },

@@ -16,11 +16,19 @@ export const REVIEW_STEPS = [
   { hours: 1440, label: "2 ay" },
 ] as const;
 
-/** How many decks a user can learn at the same time (also a database trigger). */
-export const MAX_ACTIVE_DECKS = 3;
 
 /** A grammar test counts as passed with at least this share of correct answers. */
 export const PASS_RATIO = 0.7;
+
+/**
+ * A review done later than its step's own wait (so more than twice the planned
+ * gap) goes one step back. Same rule as complete_deck_session (migration 1700).
+ */
+export function isLateReview(stage: number, nextReviewAt: string, now = Date.now()) {
+  if (stage < 1) return false;
+  const step = REVIEW_STEPS[Math.min(stage, REVIEW_STEPS.length) - 1];
+  return now - Date.parse(nextReviewAt) > step.hours * 3_600_000;
+}
 
 /** The wait that follows a completed review at `stage`. */
 export function stepAfter(stage: number) {

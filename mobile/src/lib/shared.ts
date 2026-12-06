@@ -7,4 +7,5 @@ export * from "../../../lib/streak";
 export * from "../../../lib/duel";
 export * from "../../../lib/reminders";
 export * from "../../../lib/words";
+export * from "../../../lib/plans";
 export type { Database, Json } from "../../../lib/supabase/database.types";

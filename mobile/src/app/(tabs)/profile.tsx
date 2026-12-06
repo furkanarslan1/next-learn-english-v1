@@ -1,12 +1,14 @@
+import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { Alert, Switch, View } from "react-native";
-import { Button, Card, Divider, Input, Label, Row, Screen, T, Title } from "@/components/ui";
+import { Badge, Button, Card, Divider, Input, Label, Row, Screen, T, Title } from "@/components/ui";
 import { deleteAccount, NICKNAME_PATTERN, setNickname } from "@/lib/api";
 import { clearContentCache } from "@/lib/content";
 import { remindersEnabled, setRemindersEnabled } from "@/lib/notifications";
 import { loadProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
+import { effectivePlan, PLAN_NAME } from "@/lib/shared";
 import { supabase } from "@/lib/supabase";
 import { space, useColors } from "@/lib/theme";
 import { Icon } from "@/components/icons";
@@ -78,6 +80,7 @@ export default function Profile() {
       ],
     );
 
+  const plan = effectivePlan(profile);
   const stats = [
     { label: "Seri", value: `${profile?.streak_count ?? 0} gün` },
     { label: "En uzun seri", value: `${profile?.streak_best ?? 0} gün` },
@@ -101,6 +104,21 @@ export default function Profile() {
             <Row title={s.label} right={<T weight="700">{s.value}</T>} />
           </View>
         ))}
+      </Card>
+
+      <Card style={{ padding: 0, gap: 0 }}>
+        <Row
+          title="Üyelik"
+          subtitle={plan === "free" ? "Pro veya Gold ile daha çok deste ve sınırsız pratik" : `${PLAN_NAME[plan]} paket`}
+          left={<Icon name="trophy" size={22} color={c.foreground} />}
+          right={
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+              <Badge tone={plan === "free" ? "muted" : "success"}>{PLAN_NAME[plan]}</Badge>
+              <Icon name="chevronRight" size={18} color={c.mutedForeground} />
+            </View>
+          }
+          onPress={() => router.push("/plans")}
+        />
       </Card>
 
       <Card>

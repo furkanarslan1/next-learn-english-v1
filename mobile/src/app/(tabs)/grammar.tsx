@@ -4,7 +4,9 @@ import { RefreshControl, View } from "react-native";
 import { Badge, Card, Divider, ErrorBox, Loading, Row, Screen, Segments, T, Title } from "@/components/ui";
 import { refreshAll } from "@/lib/refresh";
 import { formatWhen } from "@/lib/format";
+import { askUpgrade } from "@/lib/plan";
 import { loadProgress } from "@/lib/progress";
+import { canStudyGrammarLevel } from "@/lib/shared";
 import { useLoad } from "@/lib/use-load";
 import { Icon, IconTile } from "@/components/icons";
 import { useColors } from "@/lib/theme";
@@ -45,7 +47,11 @@ export default function Grammar() {
       <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
         {topics.map((t, i) => {
           const u = progress.get(t.id);
-          const subtitle = u?.next_review_at
+          // Topics already started stay open on every plan.
+          const locked = !u && !canStudyGrammarLevel(data.plan, t.level);
+          const subtitle = locked
+            ? "Pro ve Gold paketlerde açık"
+            : u?.next_review_at
             ? `Tekrar: ${formatWhen(u.next_review_at)}`
             : u?.sections_done
               ? `${u.sections_done} bölüm okundu`
@@ -70,10 +76,14 @@ export default function Grammar() {
                       {Date.parse(u.next_review_at) <= data.now ? "Tekrar" : "Geçildi"}
                     </Badge>
                   ) : (
-                    <Icon name="chevronRight" size={18} color={c.mutedForeground} />
+                    <Icon name={locked ? "lock" : "chevronRight"} size={18} color={c.mutedForeground} />
                   )
                 }
-                onPress={() => router.push({ pathname: "/topic/[slug]", params: { slug: t.slug } })}
+                onPress={() =>
+                  locked
+                    ? askUpgrade(`${t.level} ve üstü gramer konuları Pro ve Gold paketlerde açık.`)
+                    : router.push({ pathname: "/topic/[slug]", params: { slug: t.slug } })
+                }
               />
             </View>
           );

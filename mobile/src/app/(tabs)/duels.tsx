@@ -11,6 +11,7 @@ import { IconTile } from "@/components/icons";
 import { space, useColors } from "@/lib/theme";
 import { refreshAll } from "@/lib/refresh";
 import { useLoad } from "@/lib/use-load";
+import { alertError } from "@/lib/plan";
 
 export default function Duels() {
   const { data, error, loading, reload } = useLoad(() => getDuels());
@@ -29,7 +30,7 @@ export default function Duels() {
       setNickname("");
       router.push({ pathname: "/duel/[id]", params: { id } });
     } catch (e) {
-      Alert.alert("Düello açılamadı", e instanceof Error ? e.message : "");
+      alertError("Düello açılamadı", e);
     } finally {
       setBusy(false);
     }

@@ -57,6 +57,7 @@ function RootStack() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="deck/[id]" options={{ title: "" }} />
           <Stack.Screen name="quiz" options={{ title: "Pratik" }} />
+          <Stack.Screen name="plans" options={{ title: "Paketler" }} />
           <Stack.Screen name="topic/[slug]" options={{ title: "" }} />
           <Stack.Screen name="topic-test/[slug]" options={{ title: "Test" }} />
           <Stack.Screen name="duel/[id]" options={{ title: "Düello" }} />

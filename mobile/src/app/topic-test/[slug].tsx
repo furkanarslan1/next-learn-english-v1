@@ -3,7 +3,7 @@
 
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { Choice } from "@/components/quiz";
 import { Button, Card, ErrorBox, Feedback, Loading, ProgressBar, Screen, T } from "@/components/ui";
 import { haptic } from "@/lib/haptics";
@@ -14,6 +14,7 @@ import { loadProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
 import { space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
+import { alertError } from "@/lib/plan";
 
 export default function TopicTest() {
   const c = useColors();
@@ -76,7 +77,7 @@ export default function TopicTest() {
       void refreshProfile();
       void loadProgress().catch(() => {});
     } catch (e) {
-      Alert.alert("Kaydedilemedi", e instanceof Error ? e.message : "");
+      alertError("Kaydedilemedi", e);
     } finally {
       setBusy(false);
     }

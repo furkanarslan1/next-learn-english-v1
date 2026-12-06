@@ -3,7 +3,7 @@
 
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Badge, Button, Card, ErrorBox, Loading, ProgressBar, Screen, T } from "@/components/ui";
 import { completeGrammarSection, getUserTopics } from "@/lib/api";
 import { getGrammarTopic } from "@/lib/content";
@@ -11,6 +11,7 @@ import { formatWhen } from "@/lib/format";
 import { buildSections, type GrammarSection } from "@/lib/shared";
 import { radius, space, useColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
+import { alertError } from "@/lib/plan";
 import { Icon, IconTile } from "@/components/icons";
 import { Example, Section } from "@/components/word-card";
 
@@ -44,7 +45,7 @@ export default function TopicScreen() {
       await reload(true);
       setOpen(index + 1 < sections.length ? index + 1 : null);
     } catch (e) {
-      Alert.alert("Kaydedilemedi", e instanceof Error ? e.message : "");
+      alertError("Kaydedilemedi", e);
     } finally {
       setSaving(false);
     }
