@@ -14,7 +14,7 @@ export async function createDb(until?: string) {
   await db.exec(`
     create role anon; create role authenticated; create role service_role;
     create schema auth;
-    create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}', email text, email_confirmed_at timestamptz default now());
+    create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}', email text, email_confirmed_at timestamptz default now(), created_at timestamptz default now());
     create function auth.uid() returns uuid language sql stable
       as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     -- Supabase's defaults: the API roles get table access, RLS and grants narrow it.

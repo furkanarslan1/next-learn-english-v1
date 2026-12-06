@@ -1,16 +1,19 @@
 // Small building blocks in the app's look (same palette as the web app).
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
-import { Icon } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
+import { Backdrop } from "@/components/backdrop";
+import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  useColorScheme,
   View,
   type DimensionValue,
   type PressableProps,
@@ -22,7 +25,82 @@ import {
 } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { radius, space, useColors, useShadow } from "@/lib/theme";
+import { radius, space, useColors, useFloatShadow, useIsDark, useShadow } from "@/lib/theme";
+
+type GlassLevel = "thin" | "regular" | "thick";
+
+const WEB_LAYER: ViewStyle | null = Platform.OS === "web" ? { zIndex: 0 } : null;
+const WEB_UNDER: ViewStyle | null = Platform.OS === "web" ? { zIndex: -1 } : null;
+
+/**
+ * A frosted glass surface. The fill gets clearer from thick to thin; a bright
+ * top rim and softer side rims make the edges catch the light.
+ * blur: real background blur on iOS and the web (Android draws the frosted
+ * fill only: a live blur there needs a wrapped background and costs frames).
+ * float: a deeper warm shadow, for surfaces that hover (bars, auth card).
+ */
+export function Glass({
+  children,
+  level = "regular",
+  blur = false,
+  float = false,
+  rounded = radius.xl,
+  style,
+}: {
+  children?: ReactNode;
+  level?: GlassLevel;
+  blur?: boolean;
+  float?: boolean;
+  rounded?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const c = useColors();
+  const dark = useIsDark();
+  const floatShadow = useFloatShadow();
+  const shadow = useShadow();
+  const fill = { thin: c.glassThin, regular: c.glassRegular, thick: c.glassThick }[level];
+  const realBlur = blur && Platform.OS !== "android";
+  const android = Platform.OS === "android";
+  // Android draws elevation from the background, and through a see-through one
+  // the shadow shows as a dark rim; so only near-opaque surfaces get it there.
+  const elevated = float ? (android ? level === "thick" : true) : !android && !dark;
+  const shape = { borderRadius: rounded, borderCurve: "continuous" as const };
+  // A surface given its own colour (a highlighted card) keeps it, unfrosted.
+  const tinted = !!StyleSheet.flatten(style)?.backgroundColor;
+  return (
+    <View
+      style={[
+        shape,
+        {
+          borderWidth: StyleSheet.hairlineWidth * 2,
+          borderColor: c.glassRim,
+          borderTopColor: c.glassRimTop,
+        },
+        elevated && (float ? floatShadow : shadow),
+        elevated && android ? { backgroundColor: fill[1] } : null,
+        // Web paints positioned layers over plain content; keep the glass layers below.
+        WEB_LAYER,
+        style,
+      ]}
+    >
+      {realBlur && !tinted ? (
+        <BlurView
+          intensity={level === "thin" ? 30 : level === "regular" ? 50 : 70}
+          tint={dark ? "systemThinMaterialDark" : "systemThinMaterialLight"}
+          style={[StyleSheet.absoluteFill, shape, { overflow: "hidden" }, WEB_UNDER]}
+        />
+      ) : null}
+      {tinted ? null : <LinearGradient
+        colors={realBlur ? [fill[0], "transparent"] : fill}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.3, y: 1 }}
+        style={[StyleSheet.absoluteFill, shape, WEB_UNDER]}
+        pointerEvents="none"
+      />}
+      {children}
+    </View>
+  );
+}
 
 export function Screen({
   children,
@@ -32,6 +110,8 @@ export function Screen({
   top = false,
   footer,
   scrollKey,
+  backdrop = "calm",
+  words = false,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -43,12 +123,17 @@ export function Screen({
   footer?: ReactNode;
   /** Changing it scrolls back to the top (e.g. the next card). */
   scrollKey?: string | number;
+  /** The light behind the screen (see Backdrop). */
+  backdrop?: "calm" | "vivid";
+  /** English words floating up behind the content (sign-in). */
+  words?: boolean;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const content = <View style={[styles.content, padded && styles.padded]}>{children}</View>;
   return (
     <SafeAreaView edges={top ? ["top", "left", "right"] : ["left", "right"]} style={{ flex: 1, backgroundColor: c.background }}>
+      <Backdrop variant={backdrop} words={words} />
       {scroll ? (
         <ScrollView
           key={scrollKey}
@@ -67,10 +152,8 @@ export function Screen({
   );
 }
 
-/** A floating capsule for bottom actions: system glass on iOS 26, a solid surface elsewhere. */
+/** A floating capsule for bottom actions: system glass on iOS 26, frosted glass elsewhere. */
 function FloatingBar({ children, bottom }: { children: ReactNode; bottom: number }) {
-  const c = useColors();
-  const shadow = useShadow();
   const style = {
     position: "absolute" as const,
     left: space.lg,
@@ -87,7 +170,9 @@ function FloatingBar({ children, bottom }: { children: ReactNode; bottom: number
       {children}
     </GlassView>
   ) : (
-    <View style={[style, { backgroundColor: c.card }, shadow]}>{children}</View>
+    <Glass level="thick" blur float rounded={32} style={style}>
+      {children}
+    </Glass>
   );
 }
 
@@ -180,25 +265,15 @@ export function Heading({ children, right }: { children: ReactNode; right?: Reac
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const c = useColors();
-  const dark = useColorScheme() === "dark";
-  const shadow = useShadow();
+export function Card({ children, style, level = "regular" }: { children: ReactNode; style?: StyleProp<ViewStyle>; level?: GlassLevel }) {
   return (
-    <View
-      style={[
-        { backgroundColor: c.card, borderRadius: radius.xl, borderCurve: "continuous", padding: space.lg, gap: space.md },
-        // Dark mode has no shadows, so a hairline keeps cards apart from the page.
-        dark ? { borderWidth: StyleSheet.hairlineWidth, borderColor: c.border } : shadow,
-        style,
-      ]}
-    >
+    <Glass level={level} style={[{ padding: space.lg, gap: space.md }, style]}>
       {children}
-    </View>
+    </Glass>
   );
 }
 
-type Variant = "primary" | "outline" | "ghost" | "danger" | "marker";
+type Variant = "primary" | "accent" | "glass" | "outline" | "ghost" | "danger" | "marker";
 
 export function Button({
   title,
@@ -218,6 +293,8 @@ export function Button({
   const c = useColors();
   const palette = {
     primary: { bg: c.ink, fg: c.inkForeground, border: c.ink },
+    accent: { bg: "transparent", fg: "#FFFFFF", border: "transparent" },
+    glass: { bg: c.glassThick[1], fg: c.foreground, border: c.glassRimTop },
     outline: { bg: c.muted, fg: c.foreground, border: c.muted },
     ghost: { bg: "transparent", fg: c.primary, border: "transparent" },
     danger: { bg: "transparent", fg: c.destructive, border: "transparent" },
@@ -231,38 +308,75 @@ export function Button({
       disabled={off}
       style={({ pressed }) => [
         styles.button,
+        WEB_LAYER,
         { backgroundColor: palette.bg, borderColor: palette.border, opacity: off ? 0.5 : pressed ? 0.8 : 1 },
         style,
       ]}
       {...rest}
     >
+      {variant === "accent" ? (
+        <LinearGradient
+          colors={c.brand}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[StyleSheet.absoluteFill, { borderRadius: radius.pill }, WEB_UNDER]}
+          pointerEvents="none"
+        />
+      ) : null}
       {loading ? <ActivityIndicator color={palette.fg} /> : icon}
-      <Text style={{ color: palette.fg, fontSize: 16, fontWeight: "600" }}>{title}</Text>
+      <Text style={{ color: palette.fg, fontSize: 16, fontWeight: variant === "accent" ? "700" : "600", letterSpacing: -0.2 }}>{title}</Text>
     </Pressable>
   );
 }
 
-export function Input(props: TextInputProps) {
+/** A text field on frosted glass; an optional leading icon, and a show/hide eye for passwords. */
+export function Input({ icon, style, secureTextEntry, onFocus, onBlur, ...props }: TextInputProps & { icon?: IconName }) {
   const c = useColors();
+  const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(true);
   return (
-    <TextInput
-      placeholderTextColor={c.mutedForeground}
-      {...props}
+    <View
       style={[
         {
-          borderWidth: 1,
-          borderColor: c.border,
-          backgroundColor: c.card,
-          color: c.foreground,
-          borderRadius: radius.md,
+          flexDirection: "row",
+          alignItems: "center",
+          borderWidth: 1.5,
+          borderColor: focused ? c.primary : c.glassRimTop,
+          backgroundColor: c.glassThick[0],
+          borderRadius: radius.lg,
           borderCurve: "continuous",
           paddingHorizontal: space.lg,
-          paddingVertical: 14,
-          fontSize: 16,
+          gap: space.sm,
         },
-        props.style,
+        style as StyleProp<ViewStyle>,
       ]}
-    />
+    >
+      {icon ? <Icon name={icon} size={20} color={focused ? c.primary : c.mutedForeground} /> : null}
+      <TextInput
+        placeholderTextColor={c.mutedForeground}
+        {...props}
+        secureTextEntry={secureTextEntry && hidden}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
+        style={{ flex: 1, color: c.foreground, paddingVertical: 15, fontSize: 16 }}
+      />
+      {secureTextEntry ? (
+        <Pressable
+          onPress={() => setHidden((h) => !h)}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={hidden ? "Şifreyi göster" : "Şifreyi gizle"}
+        >
+          <Icon name={hidden ? "eye" : "eyeOff"} size={20} color={c.mutedForeground} />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -320,7 +434,10 @@ export function Loading({ rows = 3 }: { rows?: number }) {
         <View
           key={i}
           style={{
-            backgroundColor: c.card,
+            backgroundColor: c.glassRegular[1],
+            borderWidth: StyleSheet.hairlineWidth * 2,
+            borderColor: c.glassRim,
+            borderTopColor: c.glassRimTop,
             borderRadius: radius.xl,
             borderCurve: "continuous",
             padding: space.lg,

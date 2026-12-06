@@ -1,11 +1,13 @@
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { Alert, Switch, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Alert, Platform, Switch, View } from "react-native";
 import { Badge, Button, Card, Divider, Input, Label, Row, Screen, T, Title } from "@/components/ui";
 import { deleteAccount, NICKNAME_PATTERN, setNickname, setNicknameVisible } from "@/lib/api";
 import { clearContentCache } from "@/lib/content";
-import { remindersEnabled, setRemindersEnabled } from "@/lib/notifications";
+import { remindersEnabled, sendTestNotification, setRemindersEnabled } from "@/lib/notifications";
+import { setTourPending } from "@/lib/tour";
 import { loadProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
 import { effectivePlan, PLAN_NAME } from "@/lib/shared";
@@ -108,10 +110,32 @@ export default function Profile() {
     },
   ];
 
+  const ARROW = <Icon name="chevronRight" size={18} color={c.mutedForeground} />;
+
   return (
     <Screen top>
       <Title>Profil</Title>
-      <T tone="muted">{session?.user.email}</T>
+      <Card level="thick" style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
+        <LinearGradient
+          colors={c.brand}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{ width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" }}
+        >
+          <T size={26} weight="800" style={{ color: "#FFFFFF" }}>
+            {(profile?.username ?? "?")[0].toLocaleUpperCase("tr-TR")}
+          </T>
+        </LinearGradient>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T size={20} weight="800" numberOfLines={1}>
+            {profile?.username}
+          </T>
+          <T size={14} tone="muted" numberOfLines={1}>
+            {session?.user.email}
+          </T>
+        </View>
+        <Badge tone={plan === "free" ? "muted" : "success"}>{PLAN_NAME[plan]}</Badge>
+      </Card>
 
       <Card style={{ padding: 0, gap: 0 }}>
         {stats.map((s, i) => (
@@ -190,6 +214,34 @@ export default function Profile() {
             accessibilityLabel="Tekrar hatırlatmaları"
           />
         </View>
+      </Card>
+
+      {Platform.OS !== "web" ? (
+        <Card style={{ padding: 0, gap: 0 }}>
+          <Row
+            title="Test bildirimi gönder"
+            subtitle="5 saniye içinde bir bildirim gelmeli"
+            left={<Icon name="bell" size={22} color={c.foreground} />}
+            right={ARROW}
+            onPress={async () => {
+              const ok = await sendTestNotification().catch(() => false);
+              if (!ok) {
+                Alert.alert(
+                  "Bildirim izni yok",
+                  "Telefonun Ayarlar > Uygulamalar > İngilizce Öğren > Bildirimler bölümünden izin verebilirsin.",
+                );
+              }
+            }}
+          />
+        </Card>
+      ) : null}
+
+      <Card style={{ padding: 0, gap: 0 }}>
+        <Row title="Şifreyi değiştir" left={<Icon name="key" size={22} color={c.foreground} />} right={ARROW} onPress={() => router.push("/password")} />
+        <Divider />
+        <Row title="Bize yaz" subtitle="Soru, hata, öneri" left={<Icon name="chat" size={22} color={c.foreground} />} right={ARROW} onPress={() => router.push("/support")} />
+        <Divider />
+        <Row title="Uygulama turunu izle" left={<Icon name="replay" size={22} color={c.foreground} />} right={ARROW} onPress={() => setTourPending(true)} />
       </Card>
 
       {!!WEB_URL && (

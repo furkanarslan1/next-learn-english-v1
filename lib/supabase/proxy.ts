@@ -70,6 +70,8 @@ export async function updateSession(request: NextRequest) {
   if (!isLoggedIn && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    // Back to this page after signing in.
+    url.search = `?next=${encodeURIComponent(pathname + request.nextUrl.search)}`;
     return NextResponse.redirect(url);
   }
 

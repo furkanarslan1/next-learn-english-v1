@@ -15,8 +15,8 @@ export default function AuthLayout() {
       }}
     >
       <Stack.Screen name="login" options={{ headerShown: false }} />
-      <Stack.Screen name="signup" options={{ title: "Kayıt ol" }} />
-      <Stack.Screen name="forgot" options={{ title: "Şifremi unuttum" }} />
+      <Stack.Screen name="signup" options={{ headerShown: false, animation: "fade_from_bottom" }} />
+      <Stack.Screen name="forgot" options={{ headerShown: false, animation: "fade_from_bottom" }} />
     </Stack>
   );
 }

@@ -135,7 +135,7 @@ export default function Quiz() {
             Pro özelliği
           </T>
           <T tone="muted">{game.locked}</T>
-          <Button title="Paketleri gör" onPress={() => router.replace("/plans")} />
+          <Button title="Paketleri gör" onPress={() => router.push("/plans")} />
         </Card>
       ) : "empty" in game ? (
         <Card>

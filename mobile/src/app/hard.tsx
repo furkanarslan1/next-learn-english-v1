@@ -37,7 +37,7 @@ export default function HardWords() {
           <T tone="muted" style={{ textAlign: "center" }}>
             Zorlandığın kelimeleri toplayıp onlarla pratik yapmak Pro ve Gold paketlerde açık.
           </T>
-          <Button style={{ alignSelf: "stretch" }} title="Paketleri gör" onPress={() => router.replace("/plans")} />
+          <Button style={{ alignSelf: "stretch" }} title="Paketleri gör" onPress={() => router.push("/plans")} />
         </Card>
       </Screen>
     );

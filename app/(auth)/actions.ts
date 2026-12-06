@@ -27,6 +27,12 @@ const SIGNUP_ERRORS: Record<string, string> = {
   email_provider_disabled: "Şu an e-posta ile kayıt alınmıyor.",
 };
 
+/** Only paths on this site ("/admin"), never "//evil.com" or "https://...". */
+function safeNext(next: FormDataEntryValue | null) {
+  const path = typeof next === "string" ? next : "";
+  return path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\") ? path : "/";
+}
+
 export async function login(
   _prev: AuthState,
   formData: FormData,
@@ -44,7 +50,7 @@ export async function login(
     return { error: isUnreachable(error) ? UNREACHABLE_MESSAGE : "E-posta veya şifre hatalı." };
   }
 
-  redirect("/");
+  redirect(safeNext(formData.get("next")));
 }
 
 export async function signup(

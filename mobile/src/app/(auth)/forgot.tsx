@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { View } from "react-native";
-import { Button, Input, Label, Screen, T } from "@/components/ui";
+import { AuthShell } from "@/components/auth-shell";
+import { Button, Input, T } from "@/components/ui";
 import { isNetworkError, NETWORK_MESSAGE, supabase } from "@/lib/supabase";
-import { space } from "@/lib/theme";
 
 // The reset link opens the web app's "new password" page.
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL;
@@ -30,25 +29,29 @@ export default function Forgot() {
   };
 
   return (
-    <Screen>
-      <T tone="muted">E-posta adresini yaz, sana yeni şifre belirleme bağlantısı gönderelim.</T>
-      <View style={{ gap: space.xs }}>
-        <Label>E-posta</Label>
-        <Input
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          accessibilityLabel="E-posta"
-        />
-      </View>
+    <AuthShell
+      back
+      eyebrow="Şifre sıfırlama"
+      title={"Şifreni mi\nunuttun?"}
+      subtitle="E-posta adresini yaz, yeni şifre belirleme bağlantısını gönderelim."
+    >
+      <Input
+        icon="mail"
+        placeholder="E-posta"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        autoComplete="email"
+        accessibilityLabel="E-posta"
+        onSubmitEditing={send}
+      />
       {!!message && (
         <T size={14} tone={message.ok ? "success" : "destructive"} accessibilityRole="alert">
           {message.text}
         </T>
       )}
-      <Button title="Bağlantı gönder" loading={busy} disabled={!email} onPress={send} />
-    </Screen>
+      <Button variant="accent" title="Bağlantı gönder" loading={busy} disabled={!email} onPress={send} />
+    </AuthShell>
   );
 }

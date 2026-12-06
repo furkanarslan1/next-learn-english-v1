@@ -1,49 +1,33 @@
-import { Link } from "expo-router";
-import { Image, View } from "react-native";
+import { router } from "expo-router";
+import { Pressable } from "react-native";
 import { AuthForm } from "@/components/auth-form";
-import { Screen, T } from "@/components/ui";
+import { AuthShell, AuthSwitch } from "@/components/auth-shell";
+import { T } from "@/components/ui";
 import { isNetworkError, NETWORK_MESSAGE, supabase } from "@/lib/supabase";
-import { space, useColors } from "@/lib/theme";
 
 export default function Login() {
-  const c = useColors();
   return (
-    <Screen top>
-      <View style={{ alignItems: "center", gap: space.md, paddingVertical: space.xl }}>
-        <Image
-          source={require("../../../assets/images/icon.png")}
-          style={{ width: 88, height: 88, borderRadius: 22, borderCurve: "continuous", borderWidth: 1, borderColor: c.border }}
-          accessibilityIgnoresInvertColors
-        />
-        <T size={32} weight="800" style={{ letterSpacing: -0.8 }}>
-          İngilizce Öğren
-        </T>
-        <T tone="muted" style={{ textAlign: "center" }}>
-          Kelimeler, tam unutmak üzereyken karşına çıkar.
-        </T>
-      </View>
-
+    <AuthShell
+      eyebrow="İngilizce Öğren"
+      title={"Kelimeler artık\nsende kalsın."}
+      subtitle="Her kelime, tam unutmak üzereyken karşına çıkar."
+      footer={<AuthSwitch text="Hesabın yok mu?" action="Kayıt ol" onPress={() => router.push("/signup")} />}
+    >
       <AuthForm
         submitLabel="Giriş yap"
+        below={
+          <Pressable onPress={() => router.push("/forgot")} accessibilityRole="link" hitSlop={8} style={{ alignSelf: "flex-end" }}>
+            <T size={14} tone="primary" weight="600">
+              Şifremi unuttum
+            </T>
+          </Pressable>
+        }
         onSubmit={async (email, password) => {
           const { error } = await supabase.auth.signInWithPassword({ email, password });
           if (!error) return null; // the root layout switches to the app
           return isNetworkError(error) ? NETWORK_MESSAGE : "E-posta veya şifre hatalı.";
         }}
       />
-
-      <View style={{ gap: space.lg, alignItems: "center", paddingTop: space.sm }}>
-        <Link href="/forgot">
-          <T tone="primary" weight="600">
-            Şifremi unuttum
-          </T>
-        </Link>
-        <Link href="/signup">
-          <T tone="muted">
-            Hesabın yok mu? <T tone="primary" weight="700">Kayıt ol</T>
-          </T>
-        </Link>
-      </View>
-    </Screen>
+    </AuthShell>
   );
 }

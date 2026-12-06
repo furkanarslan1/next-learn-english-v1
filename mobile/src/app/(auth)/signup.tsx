@@ -1,5 +1,8 @@
+import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { AuthForm } from "@/components/auth-form";
-import { Screen, T } from "@/components/ui";
+import { AuthShell, AuthSwitch } from "@/components/auth-shell";
+import { T } from "@/components/ui";
 import { isNetworkError, NETWORK_MESSAGE, supabase } from "@/lib/supabase";
 
 // The confirmation link in the e-mail opens the web app, which confirms the
@@ -17,9 +20,15 @@ const ERRORS: Record<string, string> = {
 };
 
 export default function Signup() {
+  const open = (path: string) => WEB_URL && void WebBrowser.openBrowserAsync(`${WEB_URL}${path}`);
   return (
-    <Screen>
-      <T tone="muted">Ücretsiz bir hesap aç. Sonra düellolarda görünecek bir nickname seçeceksin.</T>
+    <AuthShell
+      back
+      eyebrow="Ücretsiz başla"
+      title={"Hafızan için\nbir hesap aç."}
+      subtitle="İlerlemen, destelerin ve düelloların her cihazda seninle."
+      footer={<AuthSwitch text="Zaten hesabın var mı?" action="Giriş yap" onPress={() => router.back()} />}
+    >
       <AuthForm
         newPassword
         submitLabel="Kayıt ol"
@@ -38,6 +47,17 @@ export default function Signup() {
           return data.session ? null : "✓ Hesabını onaylamak için e-postanı kontrol et, sonra giriş yap.";
         }}
       />
-    </Screen>
+      <T size={13} tone="muted" style={{ textAlign: "center", lineHeight: 19 }}>
+        Kayıt olarak{" "}
+        <T size={13} tone="primary" weight="600" onPress={() => open("/terms")}>
+          Kullanım koşullarını
+        </T>{" "}
+        ve{" "}
+        <T size={13} tone="primary" weight="600" onPress={() => open("/privacy")}>
+          Gizlilik politikasını
+        </T>{" "}
+        kabul etmiş olursun.
+      </T>
+    </AuthShell>
   );
 }

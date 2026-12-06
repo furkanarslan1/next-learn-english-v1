@@ -156,6 +156,9 @@ export function adminError(message: string): { error: string; existingId?: numbe
     deck_exists: "Bu isimde bir deste zaten var.",
     deck_not_found: "Deste bulunamadı.",
     deck_not_empty: "Deste boş değil. Önce kelimelerini başka desteye taşı ya da sil.",
+    bad_plan: "Geçersiz paket.",
+    bad_until: "Bitiş tarihi bugünden sonra olmalı.",
+    user_not_found: "Kullanıcı bulunamadı.",
   };
   const key = Object.keys(known).find((k) => message.includes(k));
   return { error: key ? known[key] : "Kaydedilemedi. Lütfen tekrar dene." };

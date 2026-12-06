@@ -244,6 +244,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          plan_source: string
           created_at: string
           display_name: string | null
           duel_draws: number
@@ -452,7 +453,45 @@ export type Database = {
         Args: { p_deck_id: number; p_id: number | null; p_word: Json }
         Returns: number
       }
+      admin_delete_message: { Args: { p_id: number }; Returns: undefined }
+      admin_list_messages: {
+        Args: { p_open_only?: boolean }
+        Returns: {
+          app_info: string | null
+          created_at: string
+          email: string | null
+          id: number
+          message: string
+          nickname: string | null
+          resolved_at: string | null
+          topic: string
+        }[]
+      }
+      admin_resolve_message: {
+        Args: { p_id: number; p_resolved?: boolean }
+        Returns: undefined
+      }
+      admin_list_users: {
+        Args: { p_query?: string | null }
+        Returns: {
+          created_at: string
+          email: string | null
+          id: string
+          nickname: string | null
+          plan: string
+          plan_expires_at: string | null
+          plan_source: string
+        }[]
+      }
+      admin_set_plan: {
+        Args: { p_plan: string; p_until?: string | null; p_user: string }
+        Returns: undefined
+      }
       is_admin: { Args: never; Returns: boolean }
+      send_support_message: {
+        Args: { p_app_info?: string | null; p_message: string; p_topic: string }
+        Returns: undefined
+      }
       complete_deck_session: {
         Args: { p_deck_id: number; p_known: number[] }
         Returns: Json

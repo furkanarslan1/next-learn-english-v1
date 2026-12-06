@@ -93,4 +93,27 @@ describe("admin", () => {
     await as(db, admin, "select public.admin_delete_deck($1)", [id]);
     expect(await one(db, "select count(*)::int n from public.decks where id = $1", [id])).toEqual({ n: 0 });
   });
+
+  it("lists users and changes their plan", async () => {
+    await expect(as(db, user, "select * from public.admin_list_users()")).rejects.toThrow("not_admin");
+    await expect(as(db, user, "select public.admin_set_plan($1, 'gold')", [user])).rejects.toThrow("not_admin");
+
+    const listed = (await as<{ n: number }>(db, admin, "select count(*)::int n from public.admin_list_users('user_')"))!;
+    expect(listed.n).toBeGreaterThanOrEqual(2);
+
+    await as(db, admin, "select public.admin_set_plan($1, 'gold')", [user]);
+    expect(await one(db, "select plan, plan_expires_at, plan_source, public.plan_of(id) eff from public.profiles where id = $1", [user])).toEqual({
+      plan: "gold", plan_expires_at: null, plan_source: "admin", eff: "gold",
+    });
+    await as(db, admin, "select public.admin_set_plan($1, 'pro', now() + interval '30 days')", [user]);
+    expect(await one(db, "select public.plan_of($1) eff", [user])).toEqual({ eff: "pro" });
+    await expect(as(db, admin, "select public.admin_set_plan($1, 'pro', now() - interval '1 day')", [user])).rejects.toThrow("bad_until");
+    await expect(as(db, admin, "select public.admin_set_plan($1, 'platinum')", [user])).rejects.toThrow("bad_plan");
+    await as(db, admin, "select public.admin_set_plan($1, 'free')", [user]);
+    expect(await one(db, "select plan, plan_source from public.profiles where id = $1", [user])).toEqual({ plan: "free", plan_source: "store" });
+  });
+
+  it("users can't set their own plan source", async () => {
+    await expect(as(db, user, "update public.profiles set plan_source = 'admin', plan = 'gold' where id = $1", [user])).rejects.toThrow();
+  });
 });
