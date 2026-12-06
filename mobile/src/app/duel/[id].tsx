@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, RefreshControl, View } from "react-native";
 import { Badge, Button, Card, ErrorBox, Loading, ProgressBar, Screen, T } from "@/components/ui";
 import { getDuels, startDuel, submitDuel, type DuelQuestion, type DuelRow } from "@/lib/api";
+import { invalidate } from "@/lib/memo";
 import { useSession } from "@/lib/session";
 import { DUEL_OPEN_DAYS, duelOutcome, formatSeconds, OUTCOME_LABEL } from "@/lib/shared";
 import { radius, space, useColors } from "@/lib/theme";
@@ -14,6 +15,20 @@ export default function DuelScreen() {
   const { data, error, loading, reload } = useLoad(async () => (await getDuels(id))[0] ?? null, id);
   const [questions, setQuestions] = useState<DuelQuestion[] | null>(null);
   const [starting, setStarting] = useState(false);
+
+  // A live random match usually ends within a minute: check for the other
+  // player's result every 5 s for up to 3 minutes, then pull-to-refresh as usual.
+  const waitingLive = !!data && data.kind === "random" && data.my_finished && !data.their_finished && data.status === "active";
+  useEffect(() => {
+    if (!waitingLive) return;
+    const until = Date.now() + 3 * 60_000;
+    const t = setInterval(() => {
+      if (Date.now() > until) return clearInterval(t);
+      invalidate(`user:duels:${id}`);
+      void reload(true);
+    }, 5_000);
+    return () => clearInterval(t);
+  }, [waitingLive, id, reload]);
 
   if (loading && data === undefined) return <Screen><Loading /></Screen>;
   if (error && data === undefined) return <Screen><ErrorBox message={error} onRetry={() => reload()} /></Screen>;
@@ -57,6 +72,17 @@ export default function DuelScreen() {
         <T size={24} weight="800">
           {data.opponent_nickname}
         </T>
+        {data.kind === "replay" && (
+          <T size={14} tone="muted">
+            Kayıtlı oyun: bu oyuncu aynı soruları daha önce çözdü, şu an çevrimiçi değil. Sonuç antrenman olarak
+            sayılır, düello rekoruna yazılmaz.
+          </T>
+        )}
+        {data.kind === "random" && (
+          <T size={14} tone="muted">
+            Rastgele eşleştiğin oyuncu
+          </T>
+        )}
         <Badge tone={outcome === "won" ? "success" : outcome === "my_turn" ? "marker" : "muted"}>
           {OUTCOME_LABEL[outcome]}
         </Badge>
@@ -68,9 +94,11 @@ export default function DuelScreen() {
             {data.question_count} soru seni bekliyor. Başladığında süre işler; her soruda İngilizce kelimenin Türkçe
             karşılığını seç.
           </T>
-          <T size={13} tone="muted">
-            Düello {DUEL_OPEN_DAYS} gün içinde bitmezse kapanır.
-          </T>
+          {data.kind !== "replay" && (
+            <T size={13} tone="muted">
+              Düello {DUEL_OPEN_DAYS} gün içinde bitmezse kapanır.
+            </T>
+          )}
           <Button title="Başla" loading={starting} onPress={start} />
         </Card>
       ) : outcome === "cancelled" || outcome === "expired" ? (
@@ -122,7 +150,9 @@ function Score({ row }: { row: DuelRow }) {
       </View>
       {!both && (
         <T size={14} tone="muted" style={{ textAlign: "center" }}>
-          Rakibin oynayınca sonuç burada görünür. Aşağı çekerek yenileyebilirsin.
+          {row.kind === "random"
+            ? "Rakibin de çözüyor; bitirince sonuç kendiliğinden burada görünür."
+            : "Rakibin oynayınca sonuç burada görünür. Aşağı çekerek yenileyebilirsin."}
         </T>
       )}
     </Card>
